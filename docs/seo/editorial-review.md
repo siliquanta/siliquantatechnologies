@@ -1,0 +1,4 @@
+# Editorial queue
+Three source-based drafts are seeded by migration 015. They are private and excluded from the sitemap. They are original assisted educational drafts, not trainer-authored articles or completed labs. Existing five articles remain unchanged.
+Before publication: assign a real author who meaningfully edits/owns the work; ask a qualified trainer to verify formulas, assumptions and examples; run or reproduce the exercise where relevant; include permitted original screenshots/report excerpts and exact environment details; check references, learner usefulness and consent to display names; enter accurate author role and reviewer name, confirm review in the blog editor, and publish. The admin confirmation is an editorial attestation, not independent credential verification. Never invent a named trainer, employer affiliation, tool access or results.
+Existing articles should be reviewed on the same standard when next edited. 
