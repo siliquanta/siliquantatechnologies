@@ -46,7 +46,7 @@ jobs:
           PGPASSWORD: qa_local_only
         run: |
           for round in 1 2; do
-            for migration in db/schema.sql db/002_admin.sql db/003_security.sql; do
+            for migration in db/schema.sql db/002_admin.sql db/003_security.sql db/004_blogs.sql; do
               psql -h 127.0.0.1 -U qa -d siliquanta_qa -v ON_ERROR_STOP=1 -f "$migration"
             done
           done
