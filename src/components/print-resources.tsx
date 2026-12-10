@@ -1,0 +1,1 @@
+'use client';export default function PrintResources(){return <button className="button marketing-print" onClick={()=>window.print()}>Print / save brochure & roadmap as PDF</button>}
