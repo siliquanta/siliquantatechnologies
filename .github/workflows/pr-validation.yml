@@ -1,0 +1,66 @@
+name: PR validation
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review, labeled]
+permissions:
+  contents: read
+concurrency:
+  group: pr-validation-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  build:
+    if: github.event.action != 'labeled' || github.event.label.name == 'ci:run'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: qa
+          POSTGRES_PASSWORD: qa_local_only
+          POSTGRES_DB: siliquanta_qa
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_ZXhhbXBsZS5jbGVyay5hY2NvdW50cy5kZXYk
+      CLERK_SECRET_KEY: sk_test_ci_placeholder_not_a_real_secret
+      NEXT_PUBLIC_SITE_URL: https://example.invalid
+      NEXT_PUBLIC_GA_ID: G-CITEST123
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: npm run build
+      - run: node --test tests/catalog.test.cjs
+      - name: Rehearse database migrations
+        env:
+          PGPASSWORD: qa_local_only
+        run: |
+          for round in 1 2; do
+            for migration in db/schema.sql db/002_admin.sql db/003_security.sql; do
+              psql -h 127.0.0.1 -U qa -d siliquanta_qa -v ON_ERROR_STOP=1 -f "$migration"
+            done
+          done
+      - run: npx playwright install --with-deps chromium
+      - name: Chromium integration and responsive tests
+        env:
+          LOCAL_DB_TEST: '1'
+          DATABASE_URL: postgresql://qa:qa_local_only@127.0.0.1:5432/siliquanta_qa
+        run: npx playwright test
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: browser-evidence
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore

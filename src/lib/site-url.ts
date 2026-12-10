@@ -1,0 +1,1 @@
+export function siteURL(){const raw=process.env.NEXT_PUBLIC_SITE_URL||(process.env.VERCEL_PROJECT_PRODUCTION_URL?'https://'+process.env.VERCEL_PROJECT_PRODUCTION_URL:'');try{const url=new URL(raw);return ['http:','https:'].includes(url.protocol)?url.origin:null}catch{return null}}
