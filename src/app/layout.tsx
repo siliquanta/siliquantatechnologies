@@ -1,4 +1,3 @@
-import type { Metadata } from 'next';
-import './globals.css';
-export const metadata: Metadata = {title:{default:'Siliquanta Technologies | VLSI & Semiconductor Training',template:'%s | Siliquanta Technologies'},description:'Online VLSI training in Physical Design, Analog & Custom IC Layout Design and Design Verification.'};
+import type {Metadata} from 'next';import {siteURL} from '../lib/site-url';import './globals.css';
+const url=siteURL();export const metadata:Metadata={...(url?{metadataBase:new URL(url)}:{}),title:{default:'Siliquanta Technologies | VLSI & Semiconductor Training',template:'%s | Siliquanta Technologies'},description:'Online VLSI training in Physical Design, Analog & Custom IC Layout Design and Design Verification.',openGraph:{type:'website',siteName:'Siliquanta Technologies',locale:'en_IN'},robots:process.env.VERCEL_ENV==='preview'?{index:false,follow:false}:{index:true,follow:true}};
 export default function Layout({children}:{children:React.ReactNode}){return <html lang="en"><body>{children}</body></html>}
