@@ -1,0 +1,1 @@
+import {ClerkProvider} from '@clerk/nextjs';export const metadata={title:'Administration',robots:{index:false,follow:false}};export default function Layout({children}:{children:React.ReactNode}){return <ClerkProvider><main className="adminwrap">{children}</main></ClerkProvider>}
