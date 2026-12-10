@@ -46,10 +46,15 @@ jobs:
           PGPASSWORD: qa_local_only
         run: |
           for round in 1 2; do
-            for migration in db/schema.sql db/002_admin.sql db/003_security.sql db/004_blogs.sql; do
+            for migration in db/schema.sql db/002_admin.sql db/003_security.sql db/004_blogs.sql db/005_lms_foundation.sql; do
               psql -h 127.0.0.1 -U qa -d siliquanta_qa -v ON_ERROR_STOP=1 -f "$migration"
             done
           done
+      - name: LMS foundation database regressions
+        env:
+          LOCAL_DB_TEST: '1'
+          DATABASE_URL: postgresql://qa:qa_local_only@127.0.0.1:5432/siliquanta_qa
+        run: node --test tests/lms-foundation.test.cjs
       - run: npx playwright install --with-deps chromium
       - name: Chromium integration and responsive tests
         env:
