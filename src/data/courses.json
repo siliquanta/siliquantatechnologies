@@ -1,0 +1,128 @@
+[
+  {
+    "slug": "physical-design",
+    "title": "VLSI Physical Design",
+    "duration": "5 months",
+    "mode": "Online",
+    "summary": "Study ASIC implementation from Basic Electronics, CMOS and scripting languages through floorplanning, placement, clock tree synthesis, routing, timing closure and physical signoff, including electromigration and IR drop analysis.",
+    "eligibility": "BE/B.Tech graduates in ECE, EEE or EIE, eighth-semester BE/B.Tech students, M.Tech students and fresh graduates in VLSI, Embedded or Power Electronics, working engineers and professionals returning after a career break.",
+    "modules": [
+      [
+        "VLSI and CMOS Fundamentals",
+        "Introduction to VLSI; ASIC design flow; CMOS devices, circuits and fabrication technology; RC circuits and interconnect fundamentals; digital abstraction and noise margins; MOSFET fundamentals; CMOS logic design and process; digital circuit speed and performance; combinational circuits; sequential circuits and timing fundamentals; evaluation and practical assessment."
+      ],
+      [
+        "Linux",
+        "Introduction to Linux; file and directory management; file permissions and ownership; file searching and text processing; shell scripting fundamentals; variables and data types; conditional statements and loops; functions and command-line arguments; advanced text processing using AWK and SED."
+      ],
+      [
+        "Tcl Scripting",
+        "Introduction to Tcl and its role in VLSI design; interpreter and execution environment; syntax, commands and command substitution; variables, data types and variable substitution; arithmetic operations and expressions; operators and expression evaluation; string manipulation and list processing; conditional execution and decision making; iterative control structures and looping; procedures, arguments and return values."
+      ],
+      [
+        "Physical Design Flow and STA I",
+        "Inputs of STA; types of timing paths; SDF, LEC, SDC constraints and timing exceptions; logic and physical aware synthesis; synthesis flow and inputs; flat and hierarchical synthesis; wireload models, interpolation and extrapolation; low-power synthesis; PPA optimization; report analysis."
+      ],
+      [
+        "Place and Route Implementation",
+        "PNR inputs; floorplanning: die and core area, aspect ratio, ports/pad placement, macro placement, placement blockages and halos, power grid placement, power connectivity, physical-only cells; standard cell placement, pre-placement, global and detailed placement, congestion- and timing-driven optimization, congestion and timing analysis; clock tree planning, synthesis, balancing, optimization and post-CTS optimization; routing preparation, global routing, track assignment, detailed routing, search and repair, post-route optimization."
+      ],
+      [
+        "Physical Signoff",
+        "DRC, LVS, ERC, soft checks/stamping, metal density, antenna effects, pattern matching, metal stack checks and RC extraction."
+      ],
+      [
+        "STA II and Timing Closure",
+        "Path exceptions, half-cycle and multi-cycle paths, setup and hold, crosstalk, CDC, min-max delays, STA test cases, spare cells, ESD, tie-hi and tie-low cells, well taps, filler cells, latch-up, bond pads, OCV, CPPR, skew, uncertainty, jitter, latency, MCMM timing analysis, timing ECOs and violation fixing."
+      ],
+      [
+        "EM/IR and Low-Power Design",
+        "Electromigration analysis, IR drop analysis, types of EMIR, issues and fixes, low-power techniques, UPF and multi-voltage design."
+      ]
+    ]
+  },
+  {
+    "slug": "analog-layout",
+    "title": "Analog & Custom IC Layout Design",
+    "duration": "5 months",
+    "mode": "Online",
+    "summary": "Develop practical custom layout skills through device and standard cell layout, matching, routing, verification and advanced FinFET techniques. Projects cover current mirrors, differential pairs, op-amps, BGRs, LDOs, PLLs and DACs.",
+    "eligibility": null,
+    "modules": [
+      [
+        "Foundations Of Analog Layout Design",
+        "Introduction to analog IC layout and design flow; Linux fundamentals for EDA tools; CMOS fabrication and MOSFET fundamentals; NMOS and PMOS device structures; layout layers: Poly, N-WELL, DNWELL, metal and via."
+      ],
+      [
+        "Device-Level Layout Design",
+        "Passive device layout: resistors, capacitors, inductors and diodes; active device layout: planar, FinFET, FD-SOI, GAAFET and RibbonFET; multi-finger transistor layout and folding; device placement, orientation and parameterization; PCells and device generators."
+      ],
+      [
+        "Standard Cell Layout Design",
+        "CMOS inverter, NAND and NOR gate, multiplexer, D flip-flop and latch layout; standard cell architecture: power rails, cell boundary and routing tracks; stick diagrams, Euler’s path and layout optimization."
+      ],
+      [
+        "Matching Techniques And Layout-Dependent Effects",
+        "Device matching: current mirror and differential pair; common-centroid, interdigitated and symmetrical layouts; dummy devices and resistor/capacitor matching; LOD, WPE and STI effects; guard rings and analog layout guidelines."
+      ],
+      [
+        "Routing And Parasitic Analysis",
+        "Signal, power and matched-length routing; shielding, isolation and noise reduction; parasitic resistance and capacitance, sheet resistance; double patterning, metal coloring, EM and IR drop fundamentals."
+      ],
+      [
+        "Physical Verification And Reliability",
+        "DRC and layout rule requirements; LVS and error debugging; antenna effect, latch-up and ESD protection; ERC and density requirements."
+      ],
+      [
+        "Analog & Mixed-Signal Layout Projects",
+        "Current mirror, differential pair, two-stage operational amplifier, bandgap reference, low-dropout regulator, phase-locked loop and digital-to-analog converter layout."
+      ],
+      [
+        "Advanced FinFET Layout Techniques",
+        "Introduction to FinFETs and advanced nodes; fin, poly and grid concepts, device sizing and PCells; OD, Poly, LUP and contacts; double patterning and metal/via patterning; cut layers, patterning errors and voltage markers; matching considerations and layout optimization."
+      ],
+      [
+        "Career Preparation And Industry Readiness",
+        "Industry overview and career opportunities; analog layout engineer roles and responsibilities; resume and technical interview preparation; HR interview preparation and communication skills; understanding job descriptions and requirements."
+      ]
+    ]
+  },
+  {
+    "slug": "design-verification",
+    "title": "Design Verification",
+    "duration": null,
+    "mode": "Online",
+    "summary": "Start with digital logic and Verilog RTL, then build SystemVerilog testbenches and learn UVM, constrained-random verification, functional coverage, assertions and debugging.",
+    "eligibility": null,
+    "modules": [
+      [
+        "Digital Electronics Fundamentals",
+        "Digital electronics; binary, decimal, octal and hexadecimal systems and conversions; Boolean algebra and logic gates; combinational logic, multiplexers and demultiplexers, encoders and decoders, adders and subtractors; sequential logic, flip-flops and latches, counters and registers, finite state machines, timing diagrams, setup and hold time, clock and reset concepts."
+      ],
+      [
+        "Verilog HDL For Design & Verification",
+        "Introduction to Verilog HDL; syntax, keywords and data types; modules, ports and operators; gate-level, dataflow and behavioral modeling; combinational and sequential logic coding; blocking and non-blocking assignments; tasks, functions and procedural blocks; testbench fundamentals; RTL simulation and debugging."
+      ],
+      [
+        "Systemverilog For Verification",
+        "SystemVerilog introduction; bit, logic, enum and struct; arrays, dynamic arrays and queues; tasks, functions, packages, interfaces and modports; OOP: classes, inheritance and polymorphism; randomization and constraints; mailbox, semaphore and events; inter-process communication."
+      ],
+      [
+        "Testbench Architecture & Constrained Random Verification (CRV)",
+        "Functional verification and verification flow; testbench architecture and components; generator, driver, monitor and scoreboard; stimulus generation; constrained-random verification, variables and constraints; constraint relationships and randomization methods; directed vs random testing; coverage-driven verification concepts."
+      ],
+      [
+        "Universal Verification Methodology (UVM)",
+        "UVM architecture and testbench structure; tests, environments and agents; sequences, sequencers and sequence items; driver, monitor and scoreboard development; UVM phases and execution; configuration database and factory mechanism; reporting and reusable verification environments."
+      ],
+      [
+        "Functional Coverage",
+        "Code coverage and functional coverage; coverage planning and models; covergroups and coverpoints; coverage bins and cross coverage; sampling techniques; coverage-driven verification; coverage analysis and closure."
+      ],
+      [
+        "Assertion-Based Verification (SVA) & Advanced Debugging",
+        "Immediate and concurrent assertions; SVA sequences, properties and temporal operators; assertion-based verification and protocol checks; waveform analysis and simulation log debugging; UVM debugging, assertion failure analysis and root cause analysis; regression analysis and verification result validation."
+      ]
+    ]
+  }
+]
