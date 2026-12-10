@@ -1,0 +1,1 @@
+'use client';import Link from 'next/link';export default function Error({reset}:{reset:()=>void}){return <main className="st-verification"><h1>Unable to load your workspace</h1><p>Please try again. If the problem continues, contact support.</p><button className="st-primary" onClick={reset}>Try again</button><Link href="/contact">Contact support</Link></main>}

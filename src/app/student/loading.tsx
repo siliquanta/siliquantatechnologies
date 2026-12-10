@@ -1,0 +1,1 @@
+export default function Loading(){return <main className="st-verification" role="status"><p>Loading your student workspace…</p></main>}
