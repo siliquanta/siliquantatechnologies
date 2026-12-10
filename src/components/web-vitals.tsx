@@ -1,0 +1,4 @@
+'use client';
+import {useReportWebVitals} from 'next/web-vitals';import {useRef} from 'react';
+type AnalyticsWindow=Window&{gtag?:(...args:unknown[])=>void};
+export default function WebVitals(){const route=useRef<string|null>(null);useReportWebVitals(metric=>{if(!['LCP','INP','CLS','FCP','TTFB'].includes(metric.name))return;const id=process.env.NEXT_PUBLIC_GA_ID||'';if(!/^G-[A-Z0-9]+$/.test(id))return;try{if(localStorage.getItem('siliquanta-analytics-v1')!=='yes')return}catch{return}const w=window as AnalyticsWindow;if(!w.gtag)return;route.current??=location.pathname;w.gtag('event','web_vital',{metric_name:metric.name,metric_value:metric.name==='CLS'?Math.round(metric.value*1000):Math.round(metric.value),metric_rating:metric.rating,metric_id:metric.id,page_path:route.current,non_interaction:true})});return null}
