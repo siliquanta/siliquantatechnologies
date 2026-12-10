@@ -25,7 +25,7 @@ test('LMS identity claim, batch isolation, constraints and suspension on disposa
  assert.equal(await claim('lms-other@example.invalid','qa-account'),null);
  assert.equal(await claim('lms-other@example.invalid','other-account'),other);
  async function rejects(sql,args,code){await query('SAVEPOINT constraint_check');try{await assert.rejects(()=>query(sql,args),e=>e.code===code)}finally{await query('ROLLBACK TO SAVEPOINT constraint_check');await query('RELEASE SAVEPOINT constraint_check')}}
- await rejects("INSERT INTO siliquanta.enrollments(student_id,batch_id,course_slug,granted_by) VALUES($1,$2,'design-verification','qa-admin')",[student,batch],'23503');
+ await rejects("INSERT INTO siliquanta.enrollments(student_id,batch_id,course_slug,granted_by) VALUES($1,$2,'design-verification','qa-admin')",[other,batch],'23503');
  await rejects("INSERT INTO siliquanta.enrollments(student_id,batch_id,course_slug,granted_by) VALUES($1,$2,'physical-design','qa-admin')",[student,batch],'23505');
  await rejects("UPDATE siliquanta.batches SET course_slug='design-verification' WHERE id=$1",[batch],'23503');
  await query("UPDATE siliquanta.students SET status='suspended' WHERE id=$1",[student]);
