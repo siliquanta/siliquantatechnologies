@@ -33,7 +33,7 @@ BEGIN
  RETURN 'ok:'||lid;
 END $$;
 CREATE OR REPLACE FUNCTION siliquanta.update_marketing_event(p_id bigint,p_version integer,p_kind text,p_title text,p_description text,p_course text,p_starts timestamptz,p_capacity integer,p_published boolean,p_actor text)
-RETURNS boolean LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog,siliquanta AS $
+RETURNS boolean LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog,siliquanta AS $$
 DECLARE ev siliquanta.marketing_events%ROWTYPE; n bigint;
 BEGIN
  PERFORM pg_advisory_xact_lock(327516,1);
@@ -44,5 +44,5 @@ BEGIN
  UPDATE siliquanta.marketing_events SET kind=p_kind,title=p_title,description=p_description,course_slug=p_course,starts_at=p_starts,capacity=p_capacity,published=p_published,version=version+1 WHERE id=p_id;
  INSERT INTO siliquanta.audit(actor,action,target) VALUES(p_actor,'marketing.event.updated',p_id::text);
  RETURN true;
-END $;
+END $$;
 COMMIT;
