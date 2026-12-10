@@ -5,7 +5,9 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "test": "node --test tests/catalog.test.cjs",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "next": "^15.5.0",
@@ -14,12 +16,15 @@
     "@clerk/nextjs": "^6.0.0",
     "@neondatabase/serverless": "^1.0.0",
     "lucide-react": "^0.468.0",
-    "zod": "^3.25.0"
+    "zod": "^3.25.0",
+    "pg": "^8.16.0"
   },
   "devDependencies": {
     "typescript": "^5.8.0",
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
-    "@types/react-dom": "^19.0.0"
+    "@types/react-dom": "^19.0.0",
+    "@types/pg": "^8.15.0",
+    "@playwright/test": "^1.55.0"
   }
 }
