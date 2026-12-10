@@ -1,0 +1,5 @@
+import Link from 'next/link';import {Inbox,ArrowUpRight} from 'lucide-react';
+export function PageHeading({title,description,children}:{title:string;description:string;children?:React.ReactNode}){return <div className="aw-heading"><div><h1>{title}</h1><p>{description}</p></div>{children}</div>}
+export function Empty({title,description}:{title:string;description:string}){return <div className="aw-empty"><span><Inbox size={25}/></span><h3>{title}</h3><p>{description}</p></div>}
+export function Status({value}:{value:string}){return <span className={'aw-status aw-status-'+value.replace(/[^a-z_]/g,'')}><i/>{value.replaceAll('_',' ')}</span>}
+export function PublicLink({href,label}:{href:string;label:string}){return <Link className="aw-secondary" href={href} target="_blank" rel="noopener noreferrer">{label}<ArrowUpRight size={16}/></Link>}
