@@ -1,0 +1,3 @@
+const {test}=require('node:test');const assert=require('node:assert/strict');const courses=require('../src/data/courses.json');
+test('brochure course catalogue has 3 distinct programs and 24 complete modules',()=>{assert.equal(courses.length,3);assert.equal(new Set(courses.map(c=>c.slug)).size,3);assert.deepEqual(courses.map(c=>c.modules.length),[8,9,7]);assert.equal(courses.flatMap(c=>c.modules).length,24);for(const c of courses)for(const [title,detail] of c.modules){assert.ok(title.trim());assert.ok(detail.trim())}});
+test('unknown course duration remains unspecified',()=>{assert.equal(courses.find(c=>c.slug==='design-verification').duration,null)});
