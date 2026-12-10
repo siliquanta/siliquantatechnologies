@@ -1,0 +1,1 @@
+import {ClerkProvider} from '@clerk/nextjs';import '../admin-workspace.css';import '../lms-admin.css';export const dynamic='force-dynamic';export const metadata={title:'Trainer workspace',robots:{index:false,follow:false}};export default function Layout({children}:{children:React.ReactNode}){return <ClerkProvider>{children}</ClerkProvider>}
