@@ -1,0 +1,5 @@
+import {defineConfig} from '@playwright/test';
+const url=process.env.DATABASE_URL;
+if(process.env.LOCAL_DB_TEST!=='1'||!url||new URL(url).hostname!=='127.0.0.1'||process.env.VERCEL||!process.env.LMS_REAL_AUTH_CONFIRMED)throw Error('Use a disposable loopback database, genuine Clerk test sessions and LMS_REAL_AUTH_CONFIRMED=1.');
+for(const k of ['LMS_QA_ADMIN_STATE','LMS_QA_STUDENT_STATE','LMS_QA_OTHER_STATE','LMS_QA_STUDENT_EMAIL','LMS_QA_OTHER_EMAIL'])if(!process.env[k])throw Error('Missing '+k);
+export default defineConfig({testDir:'./tests/lms-real',workers:1,fullyParallel:false,retries:0,timeout:180000,reporter:[['list']],outputDir:'lms-real-results',use:{baseURL:'http://127.0.0.1:3100',browserName:'chromium',trace:'off',screenshot:'off'},webServer:{command:'npm run start -- --hostname 127.0.0.1 --port 3100',url:'http://127.0.0.1:3100',reuseExistingServer:true,timeout:90000}});

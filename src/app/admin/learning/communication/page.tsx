@@ -1,0 +1,2 @@
+import Communications from '../../../../components/admin/batch-communications';import {requireAdminBatch} from '../../../../lib/lms-access';import {notFound} from 'next/navigation';
+export const dynamic='force-dynamic';export default async function Page({searchParams}:{searchParams:Promise<{batch?:string;course?:string;view?:string;classId?:string}>}){const p=await searchParams;if(!await requireAdminBatch(p.batch||'',p.course||''))notFound();return <Communications batch={p.batch!} course={p.course!} view={p.view} classId={p.classId}/>}

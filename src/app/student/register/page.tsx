@@ -1,0 +1,2 @@
+import {auth} from '@clerk/nextjs/server';import {redirect} from 'next/navigation';import StudentLogin from '../../../components/student/login';
+export default async function Page(){if((await auth()).userId)redirect('/student');return <StudentLogin register/>}
