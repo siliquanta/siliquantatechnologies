@@ -50,7 +50,7 @@ jobs:
           done
           psql -h 127.0.0.1 -U qa -d siliquanta_qa -v ON_ERROR_STOP=1 -f tests/lms-populated-baseline.sql
           for round in 1 2; do
-            for migration in db/schema.sql db/002_admin.sql db/003_security.sql db/004_blogs.sql db/005_lms_foundation.sql db/006_lms_enrollment_admin.sql db/007_lms_delivery.sql db/008_lms_assignments.sql db/009_lms_assessments.sql db/010_lms_communications.sql db/011_lms_completion.sql db/012_lms_release.sql; do
+            for migration in db/schema.sql db/002_admin.sql db/003_security.sql db/004_blogs.sql db/005_lms_foundation.sql db/006_lms_enrollment_admin.sql db/007_lms_delivery.sql db/008_lms_assignments.sql db/009_lms_assessments.sql db/010_lms_communications.sql db/011_lms_completion.sql db/012_lms_release.sql db/013_lms_curriculum.sql; do
               psql -h 127.0.0.1 -U qa -d siliquanta_qa -v ON_ERROR_STOP=1 -f "$migration"
             done
           done
@@ -59,7 +59,7 @@ jobs:
         env:
           LOCAL_DB_TEST: '1'
           DATABASE_URL: postgresql://qa:qa_local_only@127.0.0.1:5432/siliquanta_qa
-        run: node --test tests/lms-foundation.test.cjs tests/lms-enrollment-admin.test.cjs tests/lms-delivery.test.cjs tests/lms-assignments.test.cjs tests/lms-assessments.test.cjs tests/lms-communications.test.cjs tests/lms-completion.test.cjs tests/lms-release.test.cjs
+        run: node --test tests/lms-foundation.test.cjs tests/lms-enrollment-admin.test.cjs tests/lms-delivery.test.cjs tests/lms-assignments.test.cjs tests/lms-assessments.test.cjs tests/lms-communications.test.cjs tests/lms-completion.test.cjs tests/lms-release.test.cjs tests/lms-curriculum.test.cjs
       - run: npx playwright install --with-deps chromium
       - name: Chromium integration and responsive tests
         env:
