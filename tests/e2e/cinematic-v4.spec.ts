@@ -1,12 +1,14 @@
 import { expect, test } from '@playwright/test';
 
-test('desktop retains V3.3 and scrolls through every V4 chapter', async ({page}) => {
+test('desktop opens with V4 only and scrolls through all five chapters', async ({page}) => {
   await page.setViewportSize({width:1440,height:960});
   await page.goto('/');
-  const hero = page.locator('[data-chip-version="3.3"]');
-  await expect(hero.getByRole('button',{name:'Replay assembly'})).toBeEnabled();
-  await expect(hero.locator('[data-part="pins"] > rect')).toHaveCount(24);
+  await expect(page.locator('[data-chip-version="3.3"]')).toHaveCount(0);
+  await expect(page.locator('.original-home-hero')).toHaveCount(0);
   const v4 = page.locator('#cinematic-v4');
+  await expect(v4.locator('[data-v4-home-copy] h1')).toBeVisible();
+  await expect(v4.getByRole('link',{name:'Open Enquiry Form'})).toHaveAttribute('href','/enquiry');
+  await expect(v4.getByRole('link',{name:'Explore the Courses'})).toHaveAttribute('href','/courses');
   const nav = v4.getByRole('navigation',{name:'Silicon journey chapters'});
   await expect(nav).toBeVisible();
   const links = ['The chip','Package & die','Architecture','Interconnects','Transistors'];
@@ -49,6 +51,8 @@ test('mobile chapters are in native scrolling order and controls support touch',
     await page.goto('/');
     const v4=page.locator('#cinematic-v4');
     const nav=v4.getByRole('navigation',{name:'Silicon journey chapters'});
+    await expect(v4.locator('[data-v4-home-copy] h1')).toBeVisible();
+    await expect(page.locator('[data-chip-version="3.3"]')).toHaveCount(0);
     expect(await v4.locator('[data-v4-chapter]').count()).toBe(5);
     await nav.getByRole('link',{name:'Interconnects'}).tap();
     await expect(page).toHaveURL(/#v4-interconnects$/);

@@ -2,7 +2,6 @@ import { JsonLd } from '../../components/seo';
 import { organization, courseList } from '../../lib/seo';
 import '../home-design.css';
 import MovingBorder from '../../components/corporate-motion/moving-border';
-import CinematicChip from '../../components/cinematic-chip';
 import CinematicJourney from '../../components/cinematic-v4/journey';
 import AboutReveal from '../../components/about-reveal';
 import HomeCurriculum from '../../components/home-curriculum';
@@ -23,9 +22,8 @@ export default async function Home() {
     <>
       <JsonLd data={organization()} />
       <JsonLd data={courseList(courses)} />
-      <section className="original-home-hero">
-        <div className="wrap original-hero-inner">
-          <div className="original-hero-copy">
+      <CinematicJourney homeCopy={
+          <div data-v4-home-copy="">
             <p className="eyebrow">Online VLSI Training</p>
             <h1>
               {content.heroTitle === 'Turn logic into design.' ||
@@ -49,9 +47,7 @@ export default async function Home() {
               </Link>
             </div>
           </div>
-          <CinematicChip />
-        </div>
-      </section>
+      } />
       <div className="original-facts">
         <div className="wrap strip">
           <span>
@@ -67,7 +63,6 @@ export default async function Home() {
           </span>
         </div>
       </div>
-      <CinematicJourney />
       <section className="sq-course-section"><div className="wrap section">
         <div className="sectionhead">
           <div>

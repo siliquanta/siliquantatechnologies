@@ -11,18 +11,17 @@
   background: radial-gradient(ellipse at 75% 15%, #14264b, var(--v4-navy) 65%);
   color: var(--v4-ink);
 }
-.intro, .workflow { max-width: 1390px; margin: 0 auto; padding-inline: clamp(20px, 4.4vw, 74px); }
-.intro {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 10px 24px;
-  padding-top: clamp(32px, 5vw, 68px);
-  padding-bottom: 24px;
+.edition, .workflow { max-width: 1390px; margin: 0 auto; padding-inline: clamp(20px, 4.4vw, 74px); }
+.edition {
+  padding-top: clamp(16px, 3vw, 30px);
+  padding-bottom: 8px;
+  color: var(--v4-cyan);
+  font-size: .72rem;
+  font-weight: 750;
+  text-transform: uppercase;
+  letter-spacing: .12em;
 }
-.intro h2 { margin: 5px 0 0; font-size: clamp(1.7rem, 3.4vw, 3rem); }
-.intro p, .workflow p, .description { color: var(--v4-copy); margin: 0; }
+.workflow p, .description { color: var(--v4-copy); margin: 0; }
 .kicker { font-size: .72rem; font-weight: 750; letter-spacing: .13em; color: var(--v4-cyan); }
 .stage { max-width: 1390px; margin: 0 auto; padding-inline: clamp(20px, 4.4vw, 74px); }
 .rail { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 7px; padding: 8px 0 16px; }
@@ -56,8 +55,22 @@
 }
 .copy { align-self: end; min-width: 0; }
 .copy p:first-child { margin: 0 0 6px; }
-.copy h3 { font-size: clamp(1.95rem, 6vw, 3.25rem); line-height: 1.01; letter-spacing: -.047em; margin: 0 0 9px; }
-.copy h3 em { font-style: normal; color: var(--v4-cyan); }
+.copy h2 { font-size: clamp(1.95rem, 6vw, 3.25rem); line-height: 1.01; letter-spacing: -.047em; margin: 0 0 9px; }
+.copy h2 em { font-style: normal; color: var(--v4-cyan); }
+/* Preserve the existing homepage headline, copy and calls to action in V4 chapter one. */
+.copy [data-v4-home-copy] { margin-bottom: clamp(16px, 2.5vh, 28px); }
+.copy [data-v4-home-copy] h1 {
+  font-size: clamp(2.3rem, 5vw, 4rem);
+  letter-spacing: -.055em;
+  line-height: 1.04;
+  margin: 8px 0 10px;
+}
+.copy [data-v4-home-copy] h1 em { color: var(--v4-cyan); font-style: normal; }
+.copy [data-v4-home-copy] p { color: var(--v4-copy); font-size: .93rem; margin: 0; }
+.copy [data-v4-home-copy] p:first-child { color: var(--v4-cyan); font-size: .69rem; }
+.copy [data-v4-home-copy] :global(.actions) { margin: 13px 0 0; gap: 8px; }
+.scene[data-v4-chapter="0"] .copy > h2 { font-size: clamp(1.25rem, 2.6vw, 2rem); margin-bottom: 4px; }
+.scene[data-v4-chapter="0"] .copy > p { font-size: .85rem; }
 .description { font-size: clamp(.93rem,1.35vw,1.1rem); }
 .visual { overflow: hidden; min-width: 0; align-self: center; border: 1px solid var(--v4-edge); border-radius: 12px; background: #111e36; }
 .render { position: relative; display: grid; isolation: isolate; aspect-ratio: 3 / 1.65; overflow: hidden; background: #12223d; }
@@ -120,7 +133,7 @@
   .render img { transition: transform .5s ease-out; }
   .scene[data-current="true"] .render img { transform: scale(var(--v4-zoom,1.045)); }
 }
-@media (min-width: 1050px) and (min-height: 710px) and (prefers-reduced-motion: no-preference) {
+@media (min-width: 1050px) and (min-height: 760px) and (prefers-reduced-motion: no-preference) {
   .runway { height: calc(var(--v4-frame) + 290svh); overflow-anchor: none; }
   .stage { position: sticky; top: var(--v4-header); height: var(--v4-frame); display: grid; grid-template-rows: auto minmax(0,1fr) auto; }
   .rail { gap: 8px; padding: 4px 0 13px; }
@@ -141,9 +154,25 @@
   .scene[data-current="false"] :is(.copy, .notes, .control) { visibility: hidden; }
   .scene[data-current="false"] .signal { animation-play-state: paused; }
   .copy { align-self: start; grid-row: 1; margin-top: clamp(22px,5vh,66px); }
-  .copy h3 { font-size: clamp(2.7rem,4.5vw,5rem); }
+  .copy h2 { font-size: clamp(2.7rem,4.5vw,5rem); }
   .notes { grid-row: 2; margin-bottom: 10px; }
   .visual { grid-column: 2; grid-row: 1 / -1; align-self: stretch; display: grid; }
+  .scene[data-v4-render="true"] .visual {
+    position: absolute;
+    grid-area: auto;
+    inset: 0 0 0 25%;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    mask-image: linear-gradient(90deg, transparent, #000 25%);
+  }
+  .scene[data-v4-render="true"] .render::after {
+    background: linear-gradient(90deg, #0b142bf0 0%, #0b142b76 24%, transparent 45%),
+                linear-gradient(0deg, #0b142baa 0%, transparent 36%);
+  }
+  .scene[data-v4-render="true"] .target { left: auto; right: 18px; }
+  .copy, .notes, .control { z-index: 1; }
+  .scene[data-v4-chapter="0"] .copy { margin-top: clamp(6px, 2.2vh, 24px); }
   .visual .render { aspect-ratio: auto; }
   .diagram { display: grid; place-items: center; }
   .diagram svg { width: min(100%, 66vh); max-height: calc(var(--v4-frame) - 145px); }
@@ -161,4 +190,10 @@
   .runway, .stage { height: auto; position: static; display: block; }
   .scene, .scene:first-child { position: static; visibility: visible; opacity: 1; pointer-events: auto; }
   .control, .meter { display: none; }
+}
+
+@media (max-width: 650px) {
+  .scene[data-v4-chapter="0"] .copy > p:last-child { margin-bottom: 2px; }
+  .scene[data-v4-render="true"] .render { aspect-ratio: 2.12; }
+  .scene[data-v4-chapter="2"] .render { aspect-ratio: 2.6; }
 }

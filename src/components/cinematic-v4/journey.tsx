@@ -1,21 +1,21 @@
 'use client';
 
 import Image from 'next/image';
-import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { chapters, workflow } from './content';
 import { FinFet, MetalStack } from './schematics';
 import styles from './journey.module.css';
 
-const desktopQuery = '(min-width: 1050px) and (min-height: 710px) and (prefers-reduced-motion: no-preference)';
+const desktopQuery = '(min-width: 1050px) and (min-height: 760px) and (prefers-reduced-motion: no-preference)';
 const number = (i: number) => String(i + 1).padStart(2, '0');
 const clamp = (n: number) => Math.max(0, Math.min(1, n));
 
-export default function CinematicJourney() {
+export default function CinematicJourney({homeCopy}: {homeCopy: ReactNode}) {
   const stage = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLDivElement>(null);
   const progress = useRef<HTMLDivElement>(null);
   const [chapter, setChapter] = useState(0);
-  const [artwork, setArtwork] = useState(0);
+  const [artwork, setArtwork] = useState(1);
   const [separated, setSeparated] = useState(false);
   const [conducting, setConducting] = useState(false);
 
@@ -26,7 +26,7 @@ export default function CinematicJourney() {
     const query = window.matchMedia(desktopQuery);
     const panels = Array.from(frame.querySelectorAll<HTMLElement>('[data-v4-chapter]'));
     const renders = panels.map(panel => panel.querySelector<HTMLElement>('[data-v4-artwork]'));
-    let requested = 0;
+    let requested = 1;
     const loadArtwork = (i: number) => {
       if (!renders[i] || (requested & (1 << i))) return;
       requested |= 1 << i;
@@ -153,13 +153,7 @@ export default function CinematicJourney() {
 
   return (
     <section id="cinematic-v4" className={styles.journey} aria-labelledby="v4-title">
-      <div className={styles.intro}>
-        <div>
-          <span className={styles.kicker}>SILICON JOURNEY / V4</span>
-          <h2 id="v4-title">Cinematic Engineering Edition</h2>
-        </div>
-        <p>Five chapters, from the circuit board down to the transistor.</p>
-      </div>
+      <p className={styles.edition} id="v4-title">Silicon Journey · Cinematic Engineering Edition</p>
       <div className={styles.runway} ref={track}>
         <div ref={stage} className={styles.stage}>
           <nav aria-label="Silicon journey chapters" className={styles.rail}>
@@ -172,17 +166,18 @@ export default function CinematicJourney() {
           <div className={styles.scenes}>
             {chapters.map((item, i) => (
               <section className={styles.scene} key={item.id} id={`v4-${item.id}`}
-                aria-labelledby={`v4-${item.id}-title`} data-v4-chapter={i}>
+                aria-labelledby={`v4-${item.id}-title`} data-v4-chapter={i} data-v4-render={'image' in item}>
                 <div className={styles.copy}>
+                  {i === 0 && homeCopy}
                   <p className={styles.kicker}>{number(i)} / SEMICONDUCTOR ENGINEERING</p>
-                  <h3 id={`v4-${item.id}-title`}>{item.title[0]}<em>{item.title[1]}</em></h3>
+                  <h2 id={`v4-${item.id}-title`}>{item.title[0]}<em>{item.title[1]}</em></h2>
                   <p className={styles.description}>{item.description}</p>
                 </div>
                 <div className={styles.visual}>
                   {'image' in item ? (
                     <div className={styles.render} data-v4-artwork="">
-                      {(artwork & (1 << i)) !== 0 && <Image {...item.image} unoptimized decoding="async" />}
-                      <noscript><Image {...item.image} unoptimized loading="lazy" decoding="async" /></noscript>
+                      {(artwork & (1 << i)) !== 0 && <Image {...item.image} unoptimized priority={i === 0} decoding="async" />}
+                      {i !== 0 && <noscript><Image {...item.image} unoptimized loading="lazy" decoding="async" /></noscript>}
                       <span className={styles.target} aria-hidden="true"><span/>{number(i)} / CONCEPT VIEW</span>
                     </div>
                   ) : (
