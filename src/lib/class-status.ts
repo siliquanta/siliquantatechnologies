@@ -1,0 +1,2 @@
+export function classStatus(start:string,duration:number,cancelled:boolean,now:number){const at=new Date(start).getTime(),end=at+duration*60000;return cancelled?'Cancelled':now>=end?'Ended':now>=at?'In progress':'Upcoming'}
+export function canJoinClass(start:string,duration:number,cancelled:boolean,now:number){const status=classStatus(start,duration,cancelled,now);return status==='Upcoming'||status==='In progress'}
