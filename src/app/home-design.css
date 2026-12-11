@@ -19,3 +19,16 @@
 @media(max-width:720px){.original-hero-inner{display:block;min-height:0;padding-top:42px;padding-bottom:16px}.original-hero-copy{width:100%}.original-home-hero h1{font-size:clamp(3rem,11.5vw,5.8rem);margin-top:12px}.original-hero-visual{position:relative;right:auto;top:auto;transform:none;width:100%;max-width:560px;margin:14px auto 0;mask-image:none}.original-explorer{grid-template-columns:1fr}.original-stage-copy{min-height:0}.original-lab .wrap,.original-home-hero .wrap{padding-inline:20px}.curr-select{grid-template-columns:1fr}.curr-select button{grid-template-columns:42px minmax(0,1fr) 18px;min-height:74px;gap:12px}.curr-select button>svg{display:block}.curr-icon{width:42px;height:42px}}
 @media(max-width:360px){.original-home-hero h1{font-size:2.8rem}.original-steps button{font-size:13px;padding:9px}.curr-actions .button{width:100%}}
 @media(prefers-reduced-motion:reduce){.original-chip .zone,.original-pill,.curr-select button{transition:none}}
+
+/* Magic UI grid adapted to the existing isolated chip artwork; no canvas/WebGL. */
+.sq-hero-grid {
+  position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%;
+  pointer-events: none; color: #5addf2; stroke: #70bcdd38;
+  mask-image: radial-gradient(ellipse 50% 53% at 74% 50%, #000 5%, transparent 95%);
+}
+.sq-about-reveal:focus-within { opacity: 1 !important; filter: none !important; transform: none !important; }
+@media (max-width: 720px) { .sq-hero-grid { display: none; } }
+@media (prefers-reduced-motion: reduce), print {
+  .sq-hero-grid { display: none; }
+  .sq-about-reveal { opacity: 1 !important; filter: none !important; transform: none !important; }
+}
