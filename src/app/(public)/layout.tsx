@@ -1,3 +1,4 @@
+import '../public-motion.css';
 import '../marketing.css';
 import {supportTel,supportPhoneDisplay} from '../../lib/contact';
 import '../whatsapp-contact.css';import WhatsAppContact from '../../components/whatsapp-contact';
