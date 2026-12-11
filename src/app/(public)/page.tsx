@@ -3,6 +3,7 @@ import { organization, courseList } from '../../lib/seo';
 import '../home-design.css';
 import MovingBorder from '../../components/corporate-motion/moving-border';
 import CinematicChip from '../../components/cinematic-chip';
+import CinematicJourney from '../../components/cinematic-v4/journey';
 import AboutReveal from '../../components/about-reveal';
 import HomeCurriculum from '../../components/home-curriculum';
 import { getCourses, getContent } from '../../lib/catalog';
@@ -66,6 +67,7 @@ export default async function Home() {
           </span>
         </div>
       </div>
+      <CinematicJourney />
       <section className="sq-course-section"><div className="wrap section">
         <div className="sectionhead">
           <div>
