@@ -2,7 +2,7 @@ import { JsonLd } from '../../components/seo';
 import { organization, courseList } from '../../lib/seo';
 import '../home-design.css';
 import HeroMotion from '../../components/hero-motion';
-import { BlurFade } from '../../components/magicui/blur-fade';
+import AboutReveal from '../../components/about-reveal';
 import HomeCurriculum from '../../components/home-curriculum';
 import { getCourses, getContent } from '../../lib/catalog';
 import Batches from '../../components/batches';
@@ -20,7 +20,6 @@ export default async function Home() {
   const content = await getContent();
   return (
     <>
-      <noscript><style>{".sq-about-reveal{opacity:1!important;filter:none!important;transform:none!important}"}</style></noscript>
       <JsonLd data={organization()} />
       <JsonLd data={courseList(courses)} />
       <section className="original-home-hero">
@@ -114,12 +113,12 @@ export default async function Home() {
             <span className="eyebrow light">WHY WE STARTED SILIQUANTA</span>
             <h2>{content.purposeTitle}</h2>
           </div>
-          <BlurFade className="sq-about-reveal" inView inViewMargin="0px" blur="2px" offset={8} duration={0.36}>
+          <AboutReveal>
             <p>{content.purposeDescription}</p>
             <Link className="button secondary" href="/about">
               Our approach <ArrowRight size={18} />
             </Link>
-          </BlurFade>
+          </AboutReveal>
         </div>
       </section>
       <Batches />

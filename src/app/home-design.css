@@ -26,9 +26,9 @@
   pointer-events: none; color: #5addf2; stroke: #70bcdd38;
   mask-image: radial-gradient(ellipse 50% 53% at 74% 50%, #000 5%, transparent 95%);
 }
-.sq-about-reveal:focus-within { opacity: 1 !important; filter: none !important; transform: none !important; }
+.sq-about-motion:focus-within { opacity: 1 !important; filter: none !important; transform: none !important; }
 @media (max-width: 720px) { .sq-hero-grid { display: none; } }
 @media (prefers-reduced-motion: reduce), print {
   .sq-hero-grid { display: none; }
-  .sq-about-reveal { opacity: 1 !important; filter: none !important; transform: none !important; }
+  .sq-about-motion { opacity: 1 !important; filter: none !important; transform: none !important; }
 }

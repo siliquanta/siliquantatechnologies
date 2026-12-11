@@ -7,6 +7,7 @@ import {
   useInView,
   type MotionProps,
   type UseInViewOptions,
+  type Target,
   type Variants,
 } from "motion/react"
 
@@ -16,8 +17,8 @@ interface BlurFadeProps extends MotionProps {
   children: React.ReactNode
   className?: string
   variant?: {
-    hidden: { y: number }
-    visible: { y: number }
+    hidden: Target
+    visible: Target
   }
   duration?: number
   delay?: number
