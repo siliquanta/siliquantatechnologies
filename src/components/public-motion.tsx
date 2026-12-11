@@ -63,6 +63,20 @@ export default function PublicMotion() {
       const el = target.closest<HTMLElement>('[data-sq-reveal]');
       if (el) { observer?.unobserve(el); clear(el); }
     };
+    let scrollFrame = 0;
+    const onScroll = () => {
+      if (scrollFrame) return;
+      scrollFrame = window.requestAnimationFrame(() => {
+        scrollFrame = 0;
+        added.forEach(el => {
+          if (el.getAttribute('data-sq-reveal') === 'pending' && el.getBoundingClientRect().bottom <= 0) {
+            observer?.unobserve(el);
+            clear(el);
+          }
+        });
+      });
+    };
+    window.addEventListener('scroll', onScroll, {passive: true});
     const mutations = new MutationObserver(scan);
     mutations.observe(root, {childList: true, subtree: true});
     root.addEventListener('focusin', onFocus);
@@ -71,6 +85,8 @@ export default function PublicMotion() {
     return () => {
       observer?.disconnect();
       mutations.disconnect();
+      window.removeEventListener('scroll', onScroll);
+      window.cancelAnimationFrame(scrollFrame);
       root.removeEventListener('focusin', onFocus);
       preference.removeEventListener('change', start);
       added.forEach(clear);
