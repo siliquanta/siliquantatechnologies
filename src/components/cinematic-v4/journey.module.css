@@ -86,7 +86,7 @@
 .control button[aria-pressed="true"] { background: var(--v4-cyan); color: var(--v4-navy); }
 .signal { opacity: 0; }
 .diagram[data-conducting="true"] .signal { opacity: 1; animation: signal-flow 1s linear infinite; }
-.scene:not([data-current="true"]) .signal, .stage[data-on-screen="false"] .signal,
+.stage[data-on-screen="false"] .signal,
 .stage[data-tab-visible="false"] .signal { animation-play-state: paused; }
 @keyframes signal-flow { to { stroke-dashoffset: -34; } }
 .notes { color: var(--v4-ink); background: var(--v4-panel); border: 1px solid var(--v4-edge); border-radius: 9px; padding: 12px 14px; align-self: start; }
@@ -121,7 +121,7 @@
   .scene[data-current="true"] .render img { transform: scale(var(--v4-zoom,1.045)); }
 }
 @media (min-width: 1050px) and (min-height: 710px) and (prefers-reduced-motion: no-preference) {
-  .runway { height: calc(var(--v4-frame) + 290svh); }
+  .runway { height: calc(var(--v4-frame) + 290svh); overflow-anchor: none; }
   .stage { position: sticky; top: var(--v4-header); height: var(--v4-frame); display: grid; grid-template-rows: auto minmax(0,1fr) auto; }
   .rail { gap: 8px; padding: 4px 0 13px; }
   .rail a { padding-inline: 14px; }
@@ -138,6 +138,8 @@
   .scene[data-shown="false"] { visibility: hidden; }
   .scene[data-current="true"] { pointer-events: auto; z-index: 1; }
   .scene[data-current="false"] { pointer-events: none; }
+  .scene[data-current="false"] :is(.copy, .notes, .control) { visibility: hidden; }
+  .scene[data-current="false"] .signal { animation-play-state: paused; }
   .copy { align-self: start; grid-row: 1; margin-top: clamp(22px,5vh,66px); }
   .copy h3 { font-size: clamp(2.7rem,4.5vw,5rem); }
   .notes { grid-row: 2; margin-bottom: 10px; }

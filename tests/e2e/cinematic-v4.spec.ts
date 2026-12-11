@@ -25,7 +25,10 @@ test('desktop retains V3.3 and scrolls through every V4 chapter', async ({page})
   await expect(channel).toHaveAttribute('aria-pressed','true');
   await expect(v4.locator('[data-v4-signal]')).toHaveCSS('opacity','1');
   await expect(v4.locator('[data-v4-signal]')).toHaveCSS('animation-play-state','running');
-  await nav.getByRole('link',{name:'Interconnects'}).click();
+  const interconnects=nav.getByRole('link',{name:'Interconnects'});
+  await interconnects.click();
+  await expect(interconnects).toHaveAttribute('aria-current','step');
+  await expect.poll(() => v4.locator('[data-v4-chapter="3"]').evaluate(el => Number(getComputedStyle(el).opacity))).toBeGreaterThan(.98);
   const metal=v4.getByRole('button',{name:'Separate metal layers'});
   await metal.click();
   await expect(metal).toHaveAttribute('aria-pressed','true');
@@ -66,6 +69,8 @@ test('reduced motion shows all chapters in reading order with static optional co
   await page.goto('/');
   const chapters=page.locator('[data-v4-chapter]');
   await expect(chapters).toHaveCount(5);
+  await expect(chapters.first()).toBeVisible();
+  await expect(chapters.last()).toBeVisible();
   const y=await chapters.evaluateAll(panels=>panels.map(panel=>[panel.getBoundingClientRect().top,(panel as HTMLElement).inert]));
   for(let i=1;i<y.length;i++) expect(Number(y[i][0])).toBeGreaterThan(Number(y[i-1][0]));
   expect(y.every(panel=>panel[1]===false)).toBe(true);
