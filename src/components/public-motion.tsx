@@ -13,7 +13,7 @@ export default function PublicMotion() {
     if (!root || !('IntersectionObserver' in window)) return;
     const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
     let observer: IntersectionObserver | undefined;
-    const seen = new WeakSet<Element>();
+    let seen = new WeakSet<Element>();
     const added = new Set<HTMLElement>();
     const scan = () => {
       if (!observer || preference.matches) return;
@@ -28,6 +28,7 @@ export default function PublicMotion() {
     const start = () => {
       observer?.disconnect();
       observer = undefined;
+      seen = new WeakSet<Element>();
       if (preference.matches) {
         added.forEach(el => { el.removeAttribute('data-sq-reveal'); el.style.removeProperty('--sq-delay'); });
         added.clear();
