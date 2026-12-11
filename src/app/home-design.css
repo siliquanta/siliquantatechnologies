@@ -27,7 +27,17 @@
   mask-image: radial-gradient(ellipse 50% 53% at 74% 50%, #000 5%, transparent 95%);
 }
 .sq-about-motion:focus-within { opacity: 1 !important; filter: none !important; transform: none !important; }
-@media (max-width: 720px) { .sq-hero-grid { display: none; } }
+@keyframes sq-grid-cell-pulse {
+  0%, 100% { opacity: 0; }
+  44%, 56% { opacity: var(--sq-cell-opacity, 0.20); }
+}
+.sq-hero-grid-cell {
+  opacity: 0;
+  animation: sq-grid-cell-pulse ease-in-out both;
+}
+@media (max-width: 720px) {
+  .sq-hero-grid, #main .original-hero-visual::after { display: none; }
+}
 @media (prefers-reduced-motion: reduce), print {
   .sq-hero-grid { display: none; }
   .sq-about-motion { opacity: 1 !important; filter: none !important; transform: none !important; }

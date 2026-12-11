@@ -7,8 +7,8 @@ import {
   useRef,
   useState,
   type ComponentPropsWithoutRef,
+  type CSSProperties,
 } from "react"
-import { motion } from "motion/react"
 
 export interface AnimatedGridPatternProps extends ComponentPropsWithoutRef<"svg"> {
   width?: number
@@ -146,17 +146,14 @@ export function AnimatedGridPattern({
       <rect width="100%" height="100%" fill={`url(#${id})`} />
       <svg x={x} y={y} overflow="visible">
         {squares.map(({ pos: [squareX, squareY], id, iteration }, index) => (
-          <motion.rect
-            initial={{ opacity: 0 }}
-            animate={{ opacity: maxOpacity }}
-            transition={{
-              duration,
-              repeat: 1,
-              delay: index * 0.1,
-              repeatType: "reverse",
-              repeatDelay,
-            }}
-            onAnimationComplete={() => updateSquarePosition(id)}
+          <rect
+            className="sq-hero-grid-cell"
+            style={{
+              '--sq-cell-opacity': maxOpacity,
+              animationDuration: `${duration * 2 + repeatDelay}s`,
+              animationDelay: `${index * 0.1}s`,
+            } as CSSProperties}
+            onAnimationEnd={() => updateSquarePosition(id)}
             key={`${id}-${iteration}`}
             width={width - 1}
             height={height - 1}

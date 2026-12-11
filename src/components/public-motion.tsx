@@ -3,7 +3,7 @@
 import {useEffect} from 'react';
 import {usePathname} from 'next/navigation';
 
-const targets = '.sectionhead, .original-lab-head, .coursecard, .split > div:not(.sq-about-reveal), .marketing-card, .value-card, .pillar-grid article, .syllabus-card, .curr-panel, .curr-select > button, .faq-grid > div, .cta > h2, .cta > p, .original-chip, .original-steps';
+const targets = '.sectionhead, .original-lab-head, .coursecard, .split > div:not(.sq-about-reveal), .marketing-card, .value-card, .pillar-grid article, .syllabus-card, .curr-panel, .curr-select > button, .faq-grid > div, .cta > h2, .cta > p, .original-chip';
 
 export default function PublicMotion() {
   const pathname = usePathname();

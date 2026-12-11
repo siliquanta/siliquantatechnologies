@@ -114,6 +114,6 @@
   border: 1px solid #6b81ad; border-radius: 100px; cursor: pointer; font-size: 12px;
 }
 #main .sq-motion-toggle:hover { background: #243b6b; }
-@media(max-width:720px) { #main .sq-motion-toggle { right: 24px; bottom: 12px; } }
+@media(max-width:720px) { #main .sq-motion-toggle { left: 24px; right: auto; bottom: 12px; } }
 @media(prefers-reduced-motion:reduce) { #main .sq-motion-toggle { display: none; } }
 @media print { #main [data-sq-reveal] { opacity: 1 !important; animation: none !important; translate: none !important; } #main .sq-motion-toggle { display:none; } }
