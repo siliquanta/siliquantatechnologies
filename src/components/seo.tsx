@@ -1,0 +1,3 @@
+import Link from 'next/link';import {breadcrumbs,indexable,type Crumb} from '../lib/seo';
+export function JsonLd({data}:{data:unknown}){if(!indexable())return null;return <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(data).replace(/</g,'\\u003c')}}/>}
+export function Breadcrumbs({items}:{items:Crumb[]}){return <><JsonLd data={breadcrumbs(items)}/><nav className="breadcrumbs" aria-label="Breadcrumb">{items.map((item,i)=><span key={item.path}>{i>0&&<span aria-hidden="true"> / </span>}{i===items.length-1?<span aria-current="page">{item.name}</span>:<Link href={item.path}>{item.name}</Link>}</span>)}</nav></>}
