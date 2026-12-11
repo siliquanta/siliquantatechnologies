@@ -15,6 +15,7 @@ export default function CinematicJourney() {
   const track = useRef<HTMLDivElement>(null);
   const progress = useRef<HTMLDivElement>(null);
   const [chapter, setChapter] = useState(0);
+  const [artwork, setArtwork] = useState(0);
   const [separated, setSeparated] = useState(false);
   const [conducting, setConducting] = useState(false);
 
@@ -24,7 +25,13 @@ export default function CinematicJourney() {
     if (!frame || !runway) return;
     const query = window.matchMedia(desktopQuery);
     const panels = Array.from(frame.querySelectorAll<HTMLElement>('[data-v4-chapter]'));
-    const images = panels.map(panel => panel.querySelector('img'));
+    const renders = panels.map(panel => panel.querySelector<HTMLElement>('[data-v4-artwork]'));
+    let requested = 0;
+    const loadArtwork = (i: number) => {
+      if (!renders[i] || (requested & (1 << i))) return;
+      requested |= 1 << i;
+      setArtwork(mask => mask | (1 << i));
+    };
     const meters = progress.current;
     let raf = 0, active = -1, nearby = true;
     const activate = (i: number) => {
@@ -47,12 +54,19 @@ export default function CinematicJourney() {
       const progress = clamp((inset - runway.getBoundingClientRect().top) / range);
       const t = progress * (panels.length - 1);
       const i = Math.round(t);
+      // Don’t compete with the existing hero for bandwidth. Preload the next
+      // scene once visitors approach the stage; keep already decoded art mounted.
+      if (frame.getBoundingClientRect().top < window.innerHeight - 110) {
+        loadArtwork(i);
+        const next = t < i ? i - 1 : i + 1;
+        if (Math.abs(t - i) > .12 && next >= 0) loadArtwork(next);
+      }
       panels.forEach((panel, j) => {
         const x = clamp(1 - Math.abs(t - j));
         const ease = x * x * (3 - 2 * x);
         panel.style.setProperty('--v4-opacity', String(ease));
         panel.dataset.shown = String(x > 0 || j === i);
-        if (images[j] && x > 0) panel.style.setProperty('--v4-zoom', String(1 + clamp(t - j + .5) * .14));
+        if (renders[j] && x > 0) panel.style.setProperty('--v4-zoom', String(1 + clamp(t - j + .5) * .14));
       });
       meters?.style.setProperty('--v4-progress', String(progress));
       activate(i);
@@ -78,6 +92,13 @@ export default function CinematicJourney() {
       }
     }, {rootMargin: '-23% 0px -37% 0px', threshold: [0, .1, .25]});
     panels.forEach(panel => mobile.observe(panel));
+    const artObserver = new IntersectionObserver(entries => {
+      if (query.matches) return;
+      entries.forEach(entry => {
+        if (entry.isIntersecting) loadArtwork(renders.indexOf(entry.target as HTMLElement));
+      });
+    }, {rootMargin:'130px 0px'});
+    renders.forEach(render => { if (render) artObserver.observe(render); });
     function refresh() {
       active = -1;
       if (query.matches) {
@@ -111,7 +132,7 @@ export default function CinematicJourney() {
     refresh();
     return () => {
       cancelAnimationFrame(raf);
-      viewport.disconnect(); activity.disconnect(); mobile.disconnect(); size.disconnect();
+      viewport.disconnect(); activity.disconnect(); mobile.disconnect(); artObserver.disconnect(); size.disconnect();
       window.removeEventListener('scroll', schedule);
       window.removeEventListener('resize', schedule);
       document.removeEventListener('visibilitychange', visibility);
@@ -159,8 +180,9 @@ export default function CinematicJourney() {
                 </div>
                 <div className={styles.visual}>
                   {'image' in item ? (
-                    <div className={styles.render}>
-                      <Image {...item.image} unoptimized loading="lazy" fetchPriority="low" decoding="async" />
+                    <div className={styles.render} data-v4-artwork="">
+                      {(artwork & (1 << i)) !== 0 && <Image {...item.image} unoptimized decoding="async" />}
+                      <noscript><Image {...item.image} unoptimized loading="lazy" decoding="async" /></noscript>
                       <span className={styles.target} aria-hidden="true"><span/>{number(i)} / CONCEPT VIEW</span>
                     </div>
                   ) : (
