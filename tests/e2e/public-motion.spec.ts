@@ -7,6 +7,7 @@ test('public motion respects reduced motion and does not alter responsive layout
     await page.goto('/');
     const hero = page.locator('.original-hero-copy');
     await expect(hero).toHaveCSS('animation-name','none');
+    await expect(hero).toBeVisible();
     const baseline = await hero.boundingBox();
     await page.emulateMedia({reducedMotion:'no-preference'});
     await expect(hero).toHaveCSS('animation-name','sq-enter');
@@ -27,22 +28,70 @@ test('public motion survives navigation and leaves courses accessible', async ({
   await expect(page.locator('.coursecard').first()).toBeFocused();
 });
 
-test('circuit signals run on load and stop on pause, scroll or reduced motion', async ({page}) => {
-  await page.setViewportSize({width:1280,height:720});
+test('V3.3 assembles 24 pins and 12 traces in order and keeps operating', async ({page}) => {
+  await page.setViewportSize({width:1280,height:850});
   await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.clock.install();
   await page.goto('/');
-  const signal = page.locator('.sq-chip-beams animate').first();
-  await expect(signal).toBeAttached();
-  const signalX = () => page.locator('.sq-chip-beams linearGradient').first().evaluate(el => (el as SVGLinearGradientElement).x1.animVal.valueInSpecifiedUnits);
-  const initial = await signalX();
-  await expect.poll(signalX).not.toEqual(initial);
-  await page.getByRole('button',{name:'Pause hero animation'}).click();
-  await expect(signal).toHaveCount(0);
-  await page.getByRole('button',{name:'Resume hero animation'}).click();
-  await expect(signal).toBeAttached();
+  const chip = page.locator('[data-chip-version="3.3"]');
+  const pin = chip.locator('[data-part="pins"] > rect');
+  const trace = chip.locator('[data-part="traces"] > g > circle');
+  const playback = chip.getByRole('progressbar');
+  await expect(pin).toHaveCount(24);
+  await expect(trace).toHaveCount(12);
+  await expect(chip.locator('[data-part="cells"] > rect')).toHaveCount(84);
+  await chip.getByRole('button',{name:'Speed: 1×'}).click();
+  await chip.getByRole('button',{name:'Replay assembly'}).click();
+  await page.clock.runFor(2150);
+  const opacity = (node: typeof pin) => node.evaluateAll(els => els.map(el => Number(el.getAttribute('opacity'))));
+  for (let i=0; i<24; i++) {
+    const pins = await opacity(pin);
+    expect(pins.slice(0,i)).toEqual(Array(i).fill(1));
+    expect(pins[i]).toBeGreaterThan(0);
+    expect(pins[i]).toBeLessThan(1);
+    expect(pins.slice(i+1)).toEqual(Array(23-i).fill(0));
+    await page.clock.runFor(320);
+  }
+  await page.clock.runFor(4100);
+  for (let i=0; i<12; i++) {
+    const traces = await opacity(trace);
+    expect(traces.slice(0,i)).toEqual(Array(i).fill(1));
+    expect(traces[i]).toBeGreaterThan(0);
+    expect(traces[i]).toBeLessThan(1);
+    expect(traces.slice(i+1)).toEqual(Array(11-i).fill(0));
+    await page.clock.runFor(380);
+  }
+  await page.clock.runFor(2600);
+  await expect(playback).toHaveJSProperty('value',1);
+  await expect(chip.locator('[data-part="counter"]')).toHaveText('LIVE CIRCUIT VISUALIZATION');
+  const packet = chip.locator('[data-part="traces"] > g > path:nth-child(3)').first();
+  const offset = await packet.getAttribute('stroke-dashoffset');
+  await page.clock.runFor(275);
+  expect(await packet.getAttribute('stroke-dashoffset')).not.toBe(offset);
+  await chip.getByRole('button',{name:'Pause motion'}).click();
+  const pausedOffset = await packet.getAttribute('stroke-dashoffset');
+  await page.clock.runFor(400);
+  expect(await packet.getAttribute('stroke-dashoffset')).toBe(pausedOffset);
+  await chip.getByRole('button',{name:'Resume motion'}).click();
+  await page.clock.runFor(200);
+  expect(await packet.getAttribute('stroke-dashoffset')).not.toBe(pausedOffset);
   await page.getByRole('button',{name:'Routing',exact:true}).click();
   await expect(page.locator('.sq-tracing-beam')).toHaveAttribute('data-progress',String(5/6));
-  await expect(signal).toHaveCount(0);
+  await page.clock.runFor(100);
+  const offscreenOffset = await packet.getAttribute('stroke-dashoffset');
+  await page.clock.runFor(600);
+  expect(await packet.getAttribute('stroke-dashoffset')).toBe(offscreenOffset);
   await page.emulateMedia({reducedMotion:'reduce'});
-  await expect(page.locator('.sq-motion-toggle')).toBeHidden();
+  await expect(chip.getByRole('button',{name:'Replay assembly'})).toBeDisabled();
+  await expect(playback).toHaveJSProperty('value',1);
+});
+
+test('curriculum keeps its original dark gradient and bordered statistics', async ({page}) => {
+  await page.goto('/curriculum');
+  const hero = page.locator('.inner-hero');
+  await expect(hero).toHaveCSS('color','rgb(247, 251, 255)');
+  await expect(hero).toHaveCSS('background-image',/radial-gradient.*rgb\(11, 20, 43\)/);
+  await expect(hero.locator('.inner-stat-grid > div')).toHaveCount(3);
+  await expect(hero.locator('.inner-stat-grid > div').first()).toHaveCSS('border-top-color','rgba(255, 255, 255, 0.188)');
+  await expect(hero.locator('.inner-stat-grid svg').first()).toHaveCSS('color','rgb(167, 235, 250)');
 });

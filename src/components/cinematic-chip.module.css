@@ -1,0 +1,65 @@
+/* Only the approved animation and its controls; never the reference page shell. */
+.chip {
+  position: absolute;
+  z-index: 0;
+  top: 50%;
+  right: clamp(24px, 4.4vw, 74px);
+  width: min(43%, 552px);
+  transform: translateY(-50%);
+  min-width: 0;
+  color: #82d9f3;
+  font-family: Arial, sans-serif;
+}
+.chip > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.status, .phases {
+  text-align: center;
+  color: #82d9f3;
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+.progress {
+  display: block;
+  width: 85%;
+  height: 3px;
+  margin: 12px auto;
+  border: 0;
+  appearance: none;
+  background: #ffffff20;
+  accent-color: #82d9f3;
+}
+.progress::-webkit-progress-bar { background: #ffffff20; }
+.progress::-webkit-progress-value { background: linear-gradient(90deg, #007fa8, #82d9f3); }
+.progress::-moz-progress-bar { background: linear-gradient(90deg, #007fa8, #82d9f3); }
+.phases {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  width: 85%;
+  margin: auto;
+  padding: 0;
+  list-style: none;
+  color: #aabed3;
+  font-size: 10px;
+}
+.phases .active { color: #82d9f3; }
+.controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 16px 0 0; }
+.controls button {
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid #82d9f380;
+  border-radius: 6px;
+  background: #142d4e;
+  color: #fff;
+  font-size: .8rem;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.controls button:focus-visible { outline: 2px solid #82d9f3; }
+.controls button:disabled { cursor: default; }
+@media (max-width: 720px) {
+  .chip { position: relative; top: auto; right: auto; width: min(100%, 500px); margin: 14px auto 0; transform: none; }
+}

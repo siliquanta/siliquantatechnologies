@@ -2,7 +2,7 @@ import { JsonLd } from '../../components/seo';
 import { organization, courseList } from '../../lib/seo';
 import '../home-design.css';
 import MovingBorder from '../../components/corporate-motion/moving-border';
-import HeroMotion from '../../components/hero-motion';
+import CinematicChip from '../../components/cinematic-chip';
 import AboutReveal from '../../components/about-reveal';
 import HomeCurriculum from '../../components/home-curriculum';
 import { getCourses, getContent } from '../../lib/catalog';
@@ -48,7 +48,7 @@ export default async function Home() {
               </Link>
             </div>
           </div>
-          <HeroMotion />
+          <CinematicChip />
         </div>
       </section>
       <div className="original-facts">
