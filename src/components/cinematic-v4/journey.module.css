@@ -197,3 +197,12 @@
   .scene[data-v4-render="true"] .render { aspect-ratio: 2.12; }
   .scene[data-v4-chapter="2"] .render { aspect-ratio: 2.6; }
 }
+
+@media (max-width: 650px) {
+  /* Open with the artwork on phones, as in the supplied V4 reference. */
+  .scene[data-v4-render="true"] .visual { grid-row: 1; }
+  .scene[data-v4-render="true"] .copy { grid-row: 2; }
+  .rail { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .rail a { padding: 6px 3px; gap: 4px; font-size: .67rem; text-align: center; line-height: 1.15; }
+  .rail .workflowLink { margin: 0; }
+}
