@@ -1,5 +1,5 @@
-.journey { --nav:80px; --sv:calc(100svh - var(--nav)); --bronze:#e6c891; position:relative; isolation:isolate; overflow:clip; }
-.track { position:relative; z-index:1; }
+.journey { --nav:80px; --sv:calc(100svh - var(--nav)); --bronze:#e6c891; position:relative; isolation:isolate; overflow:clip; display:grid; grid-template-columns:minmax(0,1fr); }
+.track { position:relative; z-index:1; grid-area:1/1; }
 .chapter { position:relative; isolation:isolate; min-block-size:max(520px, var(--sv)); display:grid; align-items:center; scroll-margin-block-start:calc(var(--nav) + 12px); }
 .opening { grid-template-rows:1fr auto; }
 .opening :global(.original-hero-inner) { min-height:0; align-self:stretch; }
@@ -25,8 +25,6 @@
 .indicator { display:none; }
 .journey[data-renderer=webgl] .poster { display:none; }
 .journey[data-renderer=webgl] .canvasLayer { grid-area:1/1; display:block; }
-.journey[data-renderer=webgl] { display:grid; grid-template-columns:minmax(0,1fr); }
-.journey[data-renderer=webgl] .track { grid-area:1/1; }
 .journey[data-renderer=webgl] .indicator { grid-area:1/1; align-self:start; position:sticky; pointer-events:none; z-index:2; top:calc(var(--nav) + 15px); min-height:36px; margin:16px clamp(18px,4.4vw,74px) 0 auto; display:flex; align-items:center; gap:8px; border:1px solid #b9c9e138; border-radius:4px; color:#e1eaf7; padding:0 10px; background:#080e21cc; font:650 .63rem/1.2 ui-monospace,monospace; letter-spacing:.09em; }
 .indicator i { width:24px; height:1px; background:#e6c89188; }
 .canvasLayer { pointer-events:none; position:sticky; align-self:start; z-index:0; top:var(--nav); height:var(--sv); overflow:clip; }

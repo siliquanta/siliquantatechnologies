@@ -52,7 +52,7 @@ function plateTexture() {
 }
 
 export function createWorld(canvas:HTMLCanvasElement, context:WebGL2RenderingContext, mobile:boolean) {
-  const renderer=new WebGLRenderer({canvas,context,antialias:!mobile,alpha:false,powerPreference:'low-power'});
+  const renderer=new WebGLRenderer({canvas,context,antialias:false,alpha:false,powerPreference:'low-power'});
   renderer.setPixelRatio(1);
   renderer.toneMapping=ACESFilmicToneMapping;
   renderer.toneMappingExposure=1.35;

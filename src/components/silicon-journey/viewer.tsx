@@ -26,7 +26,7 @@ export default function JourneyCanvas() {
       if(!root||!world) return;
       const nav=navHeight=parseFloat(getComputedStyle(root).getPropertyValue('--nav'));
       const h=el?.parentElement?.clientHeight||Math.max(260,window.innerHeight-nav);
-      world.resize(root.clientWidth,h,Math.min(density,1600/root.clientWidth,1080/h));
+      world.resize(root.clientWidth,h,Math.min(density,1280/root.clientWidth,850/h));
     }
     const draw=(now:number)=>{
       frame=0;
@@ -73,7 +73,7 @@ export default function JourneyCanvas() {
       // Keep renderer parsing and context allocation off the critical hero paint.
       loading=true;
       try{
-        const gl=el.getContext('webgl2',{antialias:!mobile,alpha:false,powerPreference:'low-power',failIfMajorPerformanceCaveat:true});
+        const gl=el.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'low-power',failIfMajorPerformanceCaveat:true});
         if(!gl){fallback('static');return}
         const {createWorld}=await import('./world');
         if(revoked||reduce.matches||!visible) return;

@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { JsonLd } from '../../components/seo';
 import { organization, courseList } from '../../lib/seo';
 import '../home-design.css';
@@ -14,9 +15,20 @@ import { CourseCard, Art } from '../../components/catalog';
 export const metadata = { alternates: { canonical: '/' } };
 export const dynamic = 'force-dynamic';
 
-export default async function Home() {
-  const courses = await getCourses();
-  const content = await getContent();
+export default function Home() {
+  return (
+    <Suspense fallback={
+      <section className="original-home-hero" style={{minHeight:'100svh'}} aria-busy="true" aria-label="Loading the homepage">
+        <div className="wrap original-hero-inner"><span className="eyebrow">Online VLSI Training</span></div>
+      </section>
+    }>
+      <HomeContent />
+    </Suspense>
+  );
+}
+
+async function HomeContent() {
+  const [courses,content] = await Promise.all([getCourses(),getContent()]);
   return (
     <>
       <JsonLd data={organization()} />
