@@ -40,7 +40,7 @@ jobs:
           node-version: '22'
       - run: npm install --no-audit --no-fund
       - run: npm run build
-      - run: node --test tests/catalog.test.cjs
+      - run: node --test tests/catalog.test.cjs tests/lms-ui.test.cjs
       - name: Rehearse database migrations
         env:
           PGPASSWORD: qa_local_only
