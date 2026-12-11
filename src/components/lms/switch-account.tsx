@@ -1,0 +1,3 @@
+'use client';
+import {useClerk} from '@clerk/nextjs';import {useState} from 'react';import {LogOut} from 'lucide-react';
+export default function SwitchAccount({path}:{path:'/student'|'/trainer'|'/admin'}){const clerk=useClerk();const [busy,setBusy]=useState(false),[error,setError]=useState(false);return <div><button type="button" className="aw-secondary lms-switch-account" disabled={busy} onClick={async()=>{setBusy(true);setError(false);try{await clerk.signOut({redirectUrl:path});window.location.replace(path)}catch{setError(true);setBusy(false)}}}><LogOut size={16}/>{busy?'Signing out…':'Switch account'}</button>{error&&<small role="alert">Sign-out failed. Retry.</small>}</div>}

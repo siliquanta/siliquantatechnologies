@@ -12,4 +12,4 @@ export const studentSections=[
  {key:'announcements',title:'Announcements',description:'Important updates from your training team.'},
  {key:'support',title:'Doubt support',description:'Ask questions and receive training support.'}
 ] as const;
-export const studentHref=(key:string)=>key==='dashboard'?'/student':'/student/'+key;
+export const studentHref=(key:string,batch?:string)=>(key==='dashboard'?'/student':'/student/'+key)+(batch?'?'+new URLSearchParams({batch}):'');
