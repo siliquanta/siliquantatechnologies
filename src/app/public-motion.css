@@ -1,0 +1,37 @@
+/* Public marketing pages only. No geometry, scroll interception or hidden pre-reveal content. */
+@media (prefers-reduced-motion: no-preference) {
+  #main .original-hero-copy { animation: sq-enter 580ms cubic-bezier(.2,.75,.25,1) both; }
+  #main .original-hero-visual img { animation: sq-chip-enter 850ms cubic-bezier(.2,.75,.25,1) both; }
+  #main .inner-hero-grid > div:first-child { animation: sq-enter 440ms ease-out both; }
+  #main .original-hero-visual::after {
+    content: ""; position: absolute; inset: 12% 8%; pointer-events: none;
+    background: radial-gradient(ellipse at 62% 46%, #a7ebfa26, transparent 65%);
+    mix-blend-mode: screen; animation: sq-glow 900ms ease-out both;
+  }
+  #main .coursecard .course-art { transition: transform 360ms cubic-bezier(.2,.75,.25,1); }
+  #main .textlink svg { transition: translate 180ms ease-out; }
+  @media (hover: hover) and (pointer: fine) {
+    #main .coursecard:hover .course-art { transform: scale(1.025); }
+    #main .textlink:hover svg { translate: 3px 0; }
+  }
+  /* Native scroll-driven enhancement; unsupported browsers retain the original layout. */
+  @supports (animation-timeline: view()) and (animation-range: entry 0% entry 100%) {
+    #main :is(.sectionhead, .original-lab-head, .split > div:not(.art), .marketing-card, .value-card, .pillar-grid article, .syllabus-card) {
+      animation: sq-reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 75%;
+    }
+    #main :is(.sectionhead, .original-lab-head, .split > div:not(.art), .marketing-card, .value-card, .pillar-grid article, .syllabus-card):focus-within {
+      animation: none;
+    }
+  }
+}
+@keyframes sq-enter { from { opacity: .65; translate: 0 8px; } to { opacity: 1; translate: 0 0; } }
+@keyframes sq-chip-enter { from { opacity: .6; } to { opacity: 1; } }
+@keyframes sq-glow { from { opacity: 0; } to { opacity: .65; } }
+@keyframes sq-reveal { from { opacity: .78; translate: 0 8px; } to { opacity: 1; translate: 0 0; } }
+@media (prefers-reduced-motion: reduce) {
+  #main :is(.original-hero-copy,.original-hero-visual img,.inner-hero-grid > div:first-child,.sectionhead,.original-lab-head,.split > div,.marketing-card,.value-card,.pillar-grid article,.syllabus-card) { animation: none; translate: none; }
+  #main .original-hero-visual::after { animation: none; display: none; }
+  #main .coursecard:hover .course-art { transform: none; }
+}
