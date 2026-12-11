@@ -1,6 +1,7 @@
 import { JsonLd } from '../../components/seo';
 import { organization, courseList } from '../../lib/seo';
 import '../home-design.css';
+import MovingBorder from '../../components/corporate-motion/moving-border';
 import HeroMotion from '../../components/hero-motion';
 import AboutReveal from '../../components/about-reveal';
 import HomeCurriculum from '../../components/home-curriculum';
@@ -16,8 +17,7 @@ export const metadata = { alternates: { canonical: '/' } };
 export const dynamic = 'force-dynamic';
 
 export default async function Home() {
-  const courses = await getCourses();
-  const content = await getContent();
+  const [courses, content] = await Promise.all([getCourses(), getContent()]);
   return (
     <>
       <JsonLd data={organization()} />
@@ -40,8 +40,8 @@ export default async function Home() {
             </h1>
             <p className="original-intro">{content.heroDescription}</p>
             <div className="actions">
-              <Link className="original-pill primary" href="/enquiry">
-                Open Enquiry Form
+              <Link className="original-pill primary sq-cta-motion" href="/enquiry">
+                <MovingBorder />Open Enquiry Form
               </Link>
               <Link className="original-pill outline" href="/courses">
                 Explore the Courses
@@ -66,7 +66,7 @@ export default async function Home() {
           </span>
         </div>
       </div>
-      <section className="wrap section">
+      <section className="sq-course-section"><div className="wrap section">
         <div className="sectionhead">
           <div>
             <span className="eyebrow">FIND YOUR SPECIALIZATION</span>
@@ -81,7 +81,7 @@ export default async function Home() {
             <CourseCard key={course.slug} course={course} />
           ))}
         </div>
-      </section>
+      </div></section>
       <section className="original-lab" id="flow">
         <div className="wrap section">
           <div className="original-lab-head">
@@ -136,8 +136,8 @@ export default async function Home() {
       <section className="wrap section cta">
         <h2>Ready to take the next step?</h2>
         <p>Discuss your learning goals with our admissions team.</p>
-        <Link className="button" href="/enquiry">
-          Enquire now <ArrowRight size={18} />
+        <Link className="button sq-cta-motion" href="/enquiry">
+          <MovingBorder />Enquire now <ArrowRight size={18} />
         </Link>
       </section>
     </>

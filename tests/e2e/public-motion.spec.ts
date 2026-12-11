@@ -27,24 +27,22 @@ test('public motion survives navigation and leaves courses accessible', async ({
   await expect(page.locator('.coursecard').first()).toBeFocused();
 });
 
-test('hero loops until paused; offscreen courses reveal on scroll', async ({page}) => {
-  await page.setViewportSize({width: 1280,height: 720});
+test('circuit signals run on load and stop on pause, scroll or reduced motion', async ({page}) => {
+  await page.setViewportSize({width:1280,height:720});
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.goto('/');
-  const artwork = page.locator('.original-hero-visual img');
-  await expect(artwork).toHaveCSS('animation-iteration-count','1, infinite');
-  const card = page.locator('.coursecard').first();
-  await expect(card).toHaveAttribute('data-sq-reveal','pending');
-  await expect(card).toHaveCSS('opacity','0');
+  const signal = page.locator('.sq-chip-beams animate').first();
+  await expect(signal).toBeAttached();
+  const signalX = () => page.locator('.sq-chip-beams linearGradient').first().evaluate(el => (el as SVGLinearGradientElement).x1.animVal.valueInSpecifiedUnits);
+  const initial = await signalX();
+  await expect.poll(signalX).not.toEqual(initial);
   await page.getByRole('button',{name:'Pause hero animation'}).click();
-  await expect(artwork).toHaveAttribute('src','/art/original-hero-static.svg');
-  await expect(artwork).toHaveCSS('animation-name','none');
+  await expect(signal).toHaveCount(0);
   await page.getByRole('button',{name:'Resume hero animation'}).click();
-  await expect(artwork).toHaveAttribute('src','/art/original-hero.svg');
-  await page.evaluate(() => window.scrollTo({top:document.querySelector('.coursecard')!.getBoundingClientRect().top + window.scrollY - 220,behavior:'instant'}));
-  await expect(card).toHaveAttribute('data-sq-reveal','in');
-  await expect(card).toHaveCSS('opacity','1');
+  await expect(signal).toBeAttached();
+  await page.getByRole('button',{name:'Routing',exact:true}).click();
+  await expect(page.locator('.sq-tracing-beam')).toHaveAttribute('data-progress',String(5/6));
+  await expect(signal).toHaveCount(0);
   await page.emulateMedia({reducedMotion:'reduce'});
   await expect(page.locator('.sq-motion-toggle')).toBeHidden();
-  await expect(card).toHaveCSS('opacity','1');
 });

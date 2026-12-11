@@ -5,13 +5,7 @@
   #main .original-hero-copy h1 { animation: sq-rise 850ms cubic-bezier(.2,.75,.25,1) 100ms both; }
   #main .original-hero-copy .original-intro { animation: sq-rise 760ms ease-out 220ms both; }
   #main .original-hero-copy .actions { animation: sq-rise 760ms ease-out 340ms both; }
-  #main .original-hero-visual img { animation: sq-chip-enter 1250ms cubic-bezier(.2,.75,.25,1) both, sq-float 6s ease-in-out 1250ms infinite; }
-  #main .inner-hero-grid > div:first-child { animation: sq-enter 720ms ease-out both; }
-  #main .original-hero-visual::after {
-    content: ""; position: absolute; inset: 8% 5%; pointer-events: none;
-    background: radial-gradient(ellipse at 65% 45%, #a7ebfa52, transparent 63%);
-    mix-blend-mode: screen; animation: sq-glow 4.6s ease-in-out infinite;
-  }
+  #main .inner-hero-grid > div:first-child { animation: sq-enter 620ms ease-out both; }
   #main .original-facts .strip span { animation: sq-rise 620ms cubic-bezier(.2,.75,.25,1) both; }
   #main .original-facts .strip span:nth-child(2) { animation-delay: 90ms; }
   #main .original-facts .strip span:nth-child(3) { animation-delay: 180ms; }
@@ -34,7 +28,7 @@
   #main .original-chip[data-zone="clock"] .zone.clock path {
     stroke-dasharray: 10 5;
     animation: sq-signal-flow 2s linear infinite;
-    filter: drop-shadow(0 0 5px rgba(208, 173, 255, .5));
+    filter: drop-shadow(0 0 5px rgba(130, 217, 243, .5));
   }
   #main .original-chip[data-zone="clock"] .zone.clock circle {
     transform-box: fill-box; transform-origin: center;
@@ -42,7 +36,7 @@
   }
   #main .original-chip[data-zone="signoff"] .zone.signoff rect {
     animation: sq-signal-flow 4s linear infinite;
-    filter: drop-shadow(0 0 5px rgba(184, 166, 255, .4));
+    filter: drop-shadow(0 0 5px rgba(130, 217, 243, .4));
   }
   #main .original-chip[data-zone="macro"] .zone.macro rect,
   #main .original-chip[data-zone="cells"] .zone.cells rect,
@@ -87,11 +81,8 @@
 
 @keyframes sq-enter { from { opacity: .8; } to { opacity: 1; } }
 @keyframes sq-rise { from { opacity: .32; translate: 0 20px; } to { opacity: 1; translate: 0 0; } }
-@keyframes sq-chip-enter { from { opacity: .25; scale: .94; } to { opacity: 1; scale: 1; } }
-@keyframes sq-glow { 0%,100% { opacity: .12; } 35%,70% { opacity: .8; } 52% { opacity: .3; } }
 @keyframes sq-reveal { from { opacity: 0; translate: 0 30px; } to { opacity: 1; translate: 0 0; } }
 @keyframes sq-reveal-mobile { from { opacity: 0; translate: 0 18px; } to { opacity: 1; translate: 0 0; } }
-@keyframes sq-float { 0%,100% { translate: 0 0; } 50% { translate: 0 -8px; } }
 @keyframes sq-signal-flow { to { stroke-dashoffset: -36; } }
 @keyframes sq-node-pulse { 0%,100% { transform: scale(1); opacity: .9; } 50% { transform: scale(1.45); opacity: 1; } }
 @keyframes sq-zone-glow {
@@ -101,12 +92,9 @@
 @keyframes sq-stage-fade { from { opacity: 0; translate: 0 8px; } to { opacity: 1; translate: 0 0; } }
 
 @media (prefers-reduced-motion: reduce) {
-  #main .original-hero-visual::after { display: none; }
   #main .coursecard:hover .course-art { transform: none; }
 }
 
-#main .original-hero-visual[data-motion-paused="true"] img { animation: none; }
-#main .original-hero-visual[data-motion-paused="true"]::after { animation: none; opacity: 0; }
 #main .sq-motion-toggle {
   position: absolute; z-index: 2; right: 9%; bottom: 18px;
   display: inline-flex; align-items: center; gap: 7px; min-height: 44px;
