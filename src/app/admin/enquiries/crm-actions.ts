@@ -3,7 +3,7 @@ export async function saveFollowUp(form:FormData):Promise<Result>{const u=await 
 import courses from '../../../data/courses.json';
 const stages=['new','contacted','counselling','interested','payment_pending','admission_confirmed','enrolled','deferred','not_interested','lost','closed'] as const;
 const sources=['website','brochure','webinar','demo','manual','whatsapp','phone','referral','social_media','other'] as const;
-const details=z.object({name:z.string().trim().min(2).max(100),email:z.union([z.literal(''),z.string().trim().toLowerCase().email().max(254)]),phone:z.string().trim().regex(/^$|^\\+?[0-9]{7,15}$/),course:z.string().refine(v=>!v||courses.some(c=>c.slug===v)),qualification:z.string().trim().max(200),source:z.enum(sources),priority:z.enum(['low','normal','high']),due:z.string().regex(/^$|^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$/),note:z.string().trim().max(2000)});
+const details=z.object({name:z.string().trim().min(2).max(100),email:z.union([z.literal(''),z.string().trim().toLowerCase().email().max(254)]),phone:z.string().trim().regex(/^$|^\+?[0-9]{7,15}$/),course:z.string().refine(v=>!v||courses.some(c=>c.slug===v)),qualification:z.string().trim().max(200),source:z.enum(sources),priority:z.enum(['low','normal','high']),due:z.string().regex(/^$|^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/),note:z.string().trim().max(2000)});
 function followup(due:string){if(!due)return null;const d=new Date(due+'+05:30');if(!Number.isFinite(+d))throw Error('Invalid date');return d.toISOString()}
 function refreshCrm(){revalidatePath('/admin/enquiries');revalidatePath('/admin')}
 export async function createManualLead(form:FormData):Promise<Result>{
