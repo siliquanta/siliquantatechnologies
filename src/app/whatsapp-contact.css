@@ -8,23 +8,35 @@
   width: 58px;
   height: 58px;
   border-radius: 50%;
-  background: #77edaa;
-  color: #10382b;
-  border: 2px solid #fff;
-  box-shadow: 0 6px 20px #071a2940;
-  transition: background-color .18s, box-shadow .18s, transform .18s;
+  color: #fff;
+  border: 2px solid transparent;
+  /* The mint rim catches the light; the face stays dark enough for the white mark. */
+  background:
+    radial-gradient(ellipse 80% 55% at 37% -8%, #d1ffe642, transparent 75%) padding-box,
+    radial-gradient(ellipse at 35% 22%, #158f54 0%, #0c8049 45%, #065e39 100%) padding-box,
+    linear-gradient(145deg, #dcffed 0%, #89eabb 32%, #268d61 73%, #5dba8c 100%) border-box;
+  box-shadow: inset 0 1px 1px #e6fff372, inset 0 -4px 7px #053c276b,
+    0 2px 3px #041e2633, 0 8px 19px #061c3857, 0 3px 11px #14805136;
+  transition: box-shadow .18s ease, transform .18s ease;
   -webkit-tap-highlight-color: transparent;
 }
-.whatsapp-contact svg { pointer-events: none; }
+.whatsapp-contact svg {
+  pointer-events: none;
+  filter: drop-shadow(0 1px 1px #063b2d65);
+}
 .whatsapp-contact:focus-visible {
-  outline: 2px solid #10382b;
+  outline: 2px solid #fff;
   outline-offset: 2px;
-  box-shadow: 0 0 0 5px #fff, 0 8px 24px #071a2940;
+  box-shadow: 0 0 0 6px #10382b, 0 8px 20px #061c3860;
 }
 @media (hover: hover) and (pointer: fine) {
-  .whatsapp-contact:hover { background: #9af6bd; box-shadow: 0 8px 24px #071a2959; transform: translateY(-2px); }
+  .whatsapp-contact:hover:not(:focus-visible) {
+    box-shadow: inset 0 1px 2px #e6fff38c, inset 0 -4px 7px #053c276b,
+      0 3px 5px #041e2633, 0 10px 22px #061c3866, 0 3px 13px #14805155;
+    transform: translateY(-2px);
+  }
 }
-.whatsapp-contact:active { transform: scale(.93); background: #62dc96; }
+.whatsapp-contact:active { transform: scale(.95); }
 
 .whatsapp-contact[data-obscured],
 body:has(.header .menu-toggle[aria-expanded="true"], dialog[open], .cookie-panel) .whatsapp-contact {
