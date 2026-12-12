@@ -82,8 +82,8 @@
  .hero :global(.original-hero-copy .original-intro) { font-size:.86rem; }
  .hero :global(.actions) { flex-wrap:wrap; }
  .hero :global(.original-pill) { min-height:36px; font-size:.77rem; padding:.42rem .66rem; }
- .art { align-items:center; justify-items:end; inset-inline-start:18%; }
- .art canvas, .art .poster { max-width:100%; max-height:100%; }
+ .art { align-items:center; justify-items:end; inset-inline-start:18%; grid-template:minmax(0,1fr) / minmax(0,1fr); }
+ .art canvas, .art .poster { min-height:0; height:100%; max-width:100%; max-height:100%; }
  .caption { transform:translateY(-50%); top:50%; bottom:auto; left:20px; right:auto; max-width:27vw; padding:9px; }
  .caption h2 { font-size:clamp(1.1rem,3vw,2.25rem); }
 }
