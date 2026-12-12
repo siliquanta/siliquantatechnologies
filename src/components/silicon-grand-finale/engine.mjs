@@ -1,7 +1,7 @@
 // Drawing and timeline extracted from the approved Mark 2 Grand Finale Canvas 2D reference.
 const smooth=x=>{x=Math.min(1,Math.max(0,x));return x*x*x*(x*(x*6-15)+10)};
 
-export function processorPose(W,H,mobile,sep,zoom) {
+export function processorPose(W,H,mobile,sep,zoom,frame=null,allowCrop=true) {
  const rotation=-.12*(1-zoom),aspect=.83-zoom*.29;
  const pull=1-smooth(zoom/.58),plane=1-.56*smooth(sep)*pull;
  const layers=[
@@ -20,25 +20,33 @@ export function processorPose(W,H,mobile,sep,zoom) {
  for(let side=0;side<4;side++){
   const angle=side*Math.PI/2,cs=Math.cos(angle),sn=Math.sin(angle);
   for(let i=0;i<6;i++){
-   const x=-120+i*48+(i-2.5)*8;
-   for(const u of [x-2,x+2])for(const v of [-220,-216])include(u*cs-v*sn,layers[0][1]+(u*sn+v*cs)*plane);
+   const x=-120+i*48,destination=x+(i-2.5)*8;
+   // Complete path from the outboard terminal to the board, plus the metal pad.
+   for(const [px,py,rx,ry] of [[destination,-218,2.4,2.4],[x,-195,1,1],[x,-170,5.7,1],[x,-148,5.7,1],[x*.88,-136,1,1],[x*.88,-115,1,1]]){
+    for(const u of [px-rx,px+rx])for(const v of [py-ry,py+ry])include(u*cs-v*sn,layers[0][1]+(u*sn+v*cs)*plane);
+   }
   }
  }
  const [loX,loY,hiX,hiY]=bounds;
  const base=Math.min(W*(mobile?.74:.57),H*(mobile?.54:.70))/350*(1-sep*.20)*(1+zoom*5);
  const x=W*(mobile?.5:.66), y=H*(mobile?.66-.35*(1-smooth(sep))*(1-smooth(zoom)):.54)+sep*20+zoom*60;
- const x0=W*(mobile?.10:.34),x1=W*(mobile?.90:.94),y0=H*.09,y1=H*.91;
- const fit=Math.min((x1-x0)/(hiX-loX),(y1-y0)/(hiY-loY));
- const tx=(x0+x1-fit*(loX+hiX))*.5,ty=(y0+y1-fit*(loY+hiY))*.5;
- const fitWeight=smooth(sep/.17)*pull;
- const scale=base+(fit-base)*fitWeight;
- return {layers,rotation,aspect,plane,scale,x:x+(tx-x)*fitWeight,y:y+(ty-y)*fitWeight,corners};
+ const slot=frame??[W*(mobile?.05:.30),H*.03,W*.96,H*.97];
+ // Reserve ten percent on every side of the usable, text-free bitmap slot.
+ // The cast shadow is softer than the silhouette; allow a small extra paint pad.
+ const padX=(slot[2]-slot[0])*.10,padY=(slot[3]-slot[1])*.10;
+ const x0=slot[0]+padX,x1=slot[2]-padX,y0=slot[1]+padY,y1=slot[3]-padY;
+ const fit=Math.max(.001,Math.min((x1-x0)/(hiX-loX),(y1-y0)/(hiY-loY)));
+ const safeScale=Math.min(base,fit);
+ const tx=(x0+x1-safeScale*(loX+hiX))*.5,ty=(y0+y1-safeScale*(loY+hiY))*.5;
+ const fitBlend=allowCrop?pull:1;
+ const scale=base+(safeScale-base)*fitBlend;
+ return {layers,rotation,aspect,plane,scale,x:x+(tx-x)*fitBlend,y:y+(ty-y)*fitBlend,corners};
 }
 
 export function makeGrandFinale(canvas) {
 let g=canvas.getContext('2d');
 if (!g) return null;
-let W=800,H=540,narrow=false,scale=1,lastP=-1,cacheP=-1,backdrop=null,overlay=null;
+let W=800,H=540,narrow=false,scale=1,lastP=-1,cacheP=-1,backdrop=null,overlay=null,framing=null;
 const clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>{x=clamp(x);return x*x*x*(x*(x*6-15)+10)},mix=(a,b,t)=>a+(b-a)*t;
 const hash=n=>{let a=Math.sin(n*127.1+311.7)*43758.5453;return a-Math.floor(a)};
 const boardRows=new Map();
@@ -62,8 +70,8 @@ function path(a,col,w){g.beginPath();a.forEach((q,i)=>i?g.lineTo(...q):g.moveTo(
 function point(a,t){let l=a.slice(1).map((q,i)=>Math.hypot(...q.map((v,j)=>v-a[i][j]))),d=clamp(t)*l.reduce((x,y)=>x+y,0);for(let i=0;i<l.length;i++){if(d<=l[i]){let f=l[i]?d/l[i]:0;return a[i].map((v,j)=>mix(v,a[i+1][j],f))}d-=l[i]}return a[a.length-1]}
 function signal(a,now,seed,dir){let t=(now*.00023+seed*.137)%1;if(dir<0)t=1-t;let u=point(a,t),v=point(a,t-dir*.035);g.beginPath();g.moveTo(v[0],v[1]);g.lineTo(u[0],u[1]);g.strokeStyle='#7cdbf535';g.lineWidth=3.4;g.stroke();g.strokeStyle='#b7e7f3';g.lineWidth=1.4;g.stroke()}
 function traces(size,now,density,sep){for(let side=0;side<4;side++){g.save();g.rotate(side*Math.PI/2);for(let i=0;i<density;i++){let x=(i-(density-1)/2)*size*.82/density;let a=[[x,-size/2+4],[x,-size*.38],[x*.83,-size*.30],[x*.83,-size*.24],[x*.48,-size*.16]];path(a,'#bda06b',.75);if(i%2===0||sep>.5)signal(a,now,i+side*11,(i+side)%2?1:-1);g.fillStyle='#c5ac7b';g.fillRect(x-1,-size/2+3,2,2)}g.restore()}}
-function processor(sep,zoom,alpha,now){
-const pose=processorPose(W,H,narrow,sep,zoom);
+function processor(sep,zoom,alpha,now,slot,allowCrop=true){
+const pose=processorPose(W,H,narrow,sep,zoom,slot,allowCrop);
 g.save();g.globalAlpha=alpha;
 g.translate(pose.x,pose.y);g.scale(pose.scale,pose.scale*pose.aspect);g.rotate(pose.rotation);
 g.save();g.translate(0,pose.layers[0][1]);g.scale(1,pose.plane);plate(330,10,['#dce3e5','#52616c','#a8b6be','#354958']);
@@ -249,7 +257,9 @@ if(record)return (tm)=>{
 };
 }
 
-function resize(isNarrow, ratio){
+/** @param {boolean} isNarrow @param {number} ratio @param {{open:number[],exploded:number[],finale:number[]}|null} boxes */
+function resize(isNarrow, ratio, boxes=null){
+  framing=boxes;
   narrow=isNarrow;W=narrow?500:800;H=narrow?410:540;scale=ratio;
   const w=Math.round(W*scale),h=Math.round(H*scale);
   if(canvas.width!==w || canvas.height!==h){canvas.width=w;canvas.height=h}
@@ -257,6 +267,12 @@ function resize(isNarrow, ratio){
 }
 function draw(progress,tm){
  const p=clamp(progress),paint=g;
+ const slot=(sep,restoring=false)=>{
+  if(!framing)return null;
+  const resting=restoring?framing.finale:framing.open;
+  const mixBy=smooth(sep);
+  return resting.map((edge,i)=>mix(edge,framing.exploded[i],mixBy));
+ };
  const staticScene=p>=.40&&p<.845;
  if(staticScene&&p===cacheP&&backdrop&&overlay){
   g.clearRect(0,0,W,H);g.drawImage(backdrop,0,0,W,H);overlay(tm);return;
@@ -271,18 +287,18 @@ function draw(progress,tm){
   g.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);
  }
  g.clearRect(0,0,W,H);
- if(p<.12)processor(0,0,1,tm);
- else if(p<.29)processor(ease((p-.12)/.11),0,1,tm);
- else if(p<.355)processor(1,ease((p-.29)/.065)*.78,1,tm);
- else if(p<.40){let u=ease((p-.355)/.045);processor(1,.78+u*.22,1-u,tm);journey(mix(-33,-26,u),u,tm,2.8*(1-u))}
+ if(p<.12)processor(0,0,1,tm,slot(0));
+ else if(p<.29){const sep=ease((p-.12)/.11);processor(sep,0,1,tm,slot(sep));}
+ else if(p<.355)processor(1,ease((p-.29)/.065)*.78,1,tm,slot(1));
+ else if(p<.40){let u=ease((p-.355)/.045);processor(1,.78+u*.22,1-u,tm,slot(1));journey(mix(-33,-26,u),u,tm,2.8*(1-u))}
  else if(p<.51)overlay=journey(mix(-26,-1,ease((p-.40)/.11)),1,tm,0,0,0,calls);
  else if(p<.70)overlay=journey(mix(-1,35,(p-.51)/.19),1,tm,0,0,0,calls);
  else if(p<.735)overlay=journey(mix(35,45,ease((p-.70)/.035)),1,tm,0,0,0,calls);
  else if(p<.77)overlay=journey(mix(45,56,ease((p-.735)/.035)),1,tm,0,0,0,calls);
  else if(p<.845){let u=ease((p-.77)/.075);overlay=journey(mix(56,40,u),1,tm,27*u,.93*u,.10*u,calls)}
- else if(p<.87){let u=ease((p-.845)/.025);journey(40,1-u,tm,27+10*u,.93+.24*u,.10);processor(1,.30*(1-u),u,tm)}
- else if(p<.97){let u=ease((p-.87)/.10);processor(1-u,0,1,tm)}
- else processor(0,0,1,tm);
+ else if(p<.87){let u=ease((p-.845)/.025);journey(40,1-u,tm,27+10*u,.93+.24*u,.10);processor(1,.30*(1-u),u,tm,slot(1,true),false)}
+ else if(p<.97){let u=ease((p-.87)/.10);processor(1-u,0,1,tm,slot(1-u,true))}
+ else processor(0,0,1,tm,slot(0,true));
  if(baking){g=paint;cacheP=p;g.clearRect(0,0,W,H);g.drawImage(backdrop,0,0,W,H);overlay?.(tm)}
  else cacheP=-1;
 }

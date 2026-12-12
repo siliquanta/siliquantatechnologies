@@ -12,7 +12,7 @@ export default function GrandFinale({children}:{children:ReactNode}){
   return <section id="silicon-grand-finale" className={'original-home-hero '+styles.story} aria-label="Mark 2: Cinematic Precision Grand Finale">
     <div className={styles.sticky} data-grand-sticky>
       <div className={styles.art}><Poster index={0} first/><Viewer/></div>
-      <div className={styles.hero}>{children}</div>
+      <div className={styles.hero} data-grand-hero>{children}</div>
       <div className={styles.captions}>
         {chapters.map((ch,i)=><div className={styles.caption} key={ch[1]} data-grand-caption={i+1}>
           <p className={styles.kicker}>{ch[1]}</p><h2>{ch[2]}</h2><p>{ch[3]}</p>
