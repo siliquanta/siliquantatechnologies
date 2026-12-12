@@ -1,10 +1,42 @@
 'use client';
 
-import {useEffect, useRef} from 'react';
+import {useEffect, useLayoutEffect, useRef} from 'react';
 import {supportWhatsApp} from '../lib/contact';
 
 export default function WhatsAppContact(){
   const ref = useRef<HTMLAnchorElement>(null);
+  useLayoutEffect(() => {
+    const link = ref.current;
+    const slot = link?.parentElement;
+    if (!link || !slot) return;
+    const docked = matchMedia('(max-width: 1319px)');
+    function place() {
+      if (!link || !slot) return;
+      // WebKit can resolve a fixed element's auto inset from its unscrolled
+      // static box. Use the sticky slot's viewport coordinates explicitly.
+      const box = docked.matches ? slot.getBoundingClientRect() : null;
+      link.style.top = box ? `${box.top}px` : '';
+      link.style.left = box ? `${box.left}px` : '';
+    }
+    const resize = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(place) : null;
+    resize?.observe(slot);
+    const header = slot.closest('header');
+    if (header) resize?.observe(header);
+    docked.addEventListener('change', place);
+    window.addEventListener('resize', place, {passive:true});
+    window.visualViewport?.addEventListener('resize', place, {passive:true});
+    // Menu links and fonts can shift the slot without resizing the slot itself.
+    let active = true;
+    void document.fonts?.ready.then(() => { if (active) place(); });
+    place();
+    return () => {
+      active = false;
+      resize?.disconnect();
+      docked.removeEventListener('change', place);
+      window.removeEventListener('resize', place);
+      window.visualViewport?.removeEventListener('resize', place);
+    };
+  }, []);
   useEffect(() => {
     const link = ref.current;
     if (!link) return;
