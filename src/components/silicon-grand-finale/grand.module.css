@@ -5,7 +5,7 @@
   --grand-progress:0;
   position:relative; isolation:isolate; overflow:clip;
 }
-.story[data-grand-renderer=canvas] { min-block-size:calc(var(--stage-size) + 510svh); }
+.story[data-grand-renderer=canvas] { min-block-size:calc(var(--stage-size) + 357svh); }
 .sticky { position:sticky; top:var(--nav-inset); min-block-size:var(--stage-size); display:grid; align-items:center; overflow:hidden; }
 .story[data-grand-renderer=canvas] .sticky { block-size:var(--stage-size); }
 .art {
@@ -71,4 +71,19 @@
 @media (prefers-reduced-motion:reduce) {
  .sticky { position:relative; }
  .guide, .progress { display:none; }
+}
+
+@media (orientation:landscape) and (max-height:560px) {
+ .story { --stage-size:max(300px,calc(100svh - var(--nav-inset))); }
+ .sticky { align-items:center; }
+ .hero :global(.original-hero-inner) { padding-block:14px 30px; }
+ .hero :global(.original-hero-copy) { width:53%; }
+ .hero :global(.original-hero-copy h1) { font-size:clamp(1.8rem,5.7vw,3.6rem); }
+ .hero :global(.original-hero-copy .original-intro) { font-size:.86rem; }
+ .hero :global(.actions) { flex-wrap:wrap; }
+ .hero :global(.original-pill) { min-height:36px; font-size:.77rem; padding:.42rem .66rem; }
+ .art { align-items:center; justify-items:end; inset-inline-start:18%; }
+ .art canvas, .art .poster { max-width:100%; max-height:100%; }
+ .caption { transform:translateY(-50%); top:50%; bottom:auto; left:20px; right:auto; max-width:27vw; padding:9px; }
+ .caption h2 { font-size:clamp(1.1rem,3vw,2.25rem); }
 }
