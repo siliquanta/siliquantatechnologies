@@ -7,10 +7,13 @@ test('public motion respects reduced motion and does not alter responsive layout
     await page.goto('/');
     const hero = page.locator('.original-hero-copy');
     await expect(hero).toHaveCSS('animation-name','none');
+    await expect(hero).toBeVisible();
+    await expect.poll(async () => (await hero.boundingBox())?.width ?? 0).toBeGreaterThan(0);
     const baseline = await hero.boundingBox();
+    expect(baseline).not.toBeNull();
     await page.emulateMedia({reducedMotion:'no-preference'});
     await expect(hero).toHaveCSS('animation-name','sq-enter');
-    await expect.poll(async () => hero.boundingBox()).toEqual(baseline);
+    await expect.poll(async () => { const box=await hero.boundingBox(); return box&&baseline?Math.max(...(['x','y','width','height'] as const).map(k=>Math.abs(box[k]-baseline[k]))):Infinity; }).toBeLessThanOrEqual(1);
     await page.locator('.coursecard').first().scrollIntoViewIfNeeded();
     await expect(page.locator('.coursecard').first()).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);

@@ -11,7 +11,7 @@ import {PageHeading,Empty} from '../../../components/admin/ui';
 import {trainerHref,trainerGroups} from '../../../lib/trainer-navigation';
 import {Layers,ArrowRight} from 'lucide-react';
 export const dynamic='force-dynamic';
-export default async function Page({searchParams}:{searchParams:Promise<{batch?:string;course?:string;view?:string;classId?:string;month?:string;assignment?:string;assessment?:string;page?:string}>}){
+export default async function Page({searchParams}:{searchParams:Promise<{batch?:string;course?:string;view?:string;selected?:string;classId?:string;month?:string;assignment?:string;assessment?:string;page?:string}>}){
  if(!(await cookies()).getAll().some(c=>/^__session(?:_|$)/.test(c.name)&&c.value))return <TrainerLogin/>;
  if(!(await auth()).userId)return <TrainerLogin/>;
  const t=await trainerPageAccess(),p=await searchParams;if(!t)return <main className="sq-access-state"><Empty title="Trainer access unavailable" description="Sign in with the verified email assigned by your administrator."/><UserButton/><Link href="/contact">Contact the training team</Link></main>;
@@ -20,5 +20,5 @@ export default async function Page({searchParams}:{searchParams:Promise<{batch?:
  if(p.batch){const selected=t.batches.find(b=>b.id===p.batch&&b.course_slug===p.course);if(!selected)return <Empty title="Access unavailable" description="You are not assigned to this batch."/>;return <TrainerBatchWorkspace batch={selected.id} course={selected.course_slug} view={p.view} classId={p.classId} month={p.month} assignment={p.assignment} assessment={p.assessment} page={p.page}/>}
  if(p.view==='batches')return <><PageHeading title="My batches" description="Select a training batch to manage its academic activities."/><div className="lms-course-grid">{t.batches.map(b=><Link className="lms-course-tile" key={b.id} href={trainerHref('calendar',b)}><span className="lms-course-icon"><Layers size={24}/></span><h2>{b.title}</h2><p>{b.course_slug.replaceAll('-',' ')}</p><span className="lms-tile-link">Open workspace <ArrowRight size={17}/></span></Link>)}</div></>;
  if(p.view&&p.view!=='dashboard'&&trainerGroups.some(g=>g.items.some(i=>i.key===p.view)))return <TrainerBatchWorkspace batch={t.batches[0].id} course={t.batches[0].course_slug} view={p.view}/>;
- return <TrainerDashboard trainer={t}/>
+ return <TrainerDashboard trainer={t} selectedBatch={p.selected}/>
 }
