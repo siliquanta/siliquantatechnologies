@@ -1,15 +1,14 @@
 import 'server-only';
-import {auth,currentUser} from '@clerk/nextjs/server';
+import {cache} from 'react';
+import {verifiedIdentity} from './verified-identity';
 import {db} from './db';
 export type StudentEnrollment={id:string;batchId:string;courseSlug:string;batchTitle:string;status:'active'|'completed'};
 export type StudentAccess={userId:string;email:string;studentId:string|null;enrollments:StudentEnrollment[]};
 export async function studentAccess():Promise<StudentAccess|null>{
- const {userId}=await auth();
- if(!userId)return null;
- const user=await currentUser();
- const email=user?.emailAddresses.find(a=>a.id===user.primaryEmailAddressId);
- if(!user||user.id!==userId||email?.verification?.status!=='verified')return null;
- const normalized=email.emailAddress.trim().toLowerCase();
+ const identity=await verifiedIdentity();
+ if(!identity)return null;
+ const userId=identity.id;
+ const normalized=identity.email.trim().toLowerCase();
  const sql=db();
  const result=await sql`SELECT siliquanta.claim_student(${normalized},${userId})::text AS id`;
  const studentId: string|null=result[0]?.id??null;
@@ -21,3 +20,6 @@ export async function studentAccess():Promise<StudentAccess|null>{
  ORDER BY b.starts_on DESC,e.id DESC`;
  return {userId,email:normalized,studentId,enrollments:rows as StudentEnrollment[]};
 }
+
+// Only the rendering layout/page use this memoized view. Actions keep the fresh access query.
+export const studentPageAccess=cache(studentAccess);

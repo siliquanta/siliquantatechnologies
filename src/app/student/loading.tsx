@@ -1,1 +1,2 @@
-export default function Loading(){return <main className="st-verification" role="status"><p>Loading your student workspace…</p></main>}
+import ContentLoading from '../../components/lms/content-loading';
+export default function Loading(){return <ContentLoading label="Loading student portal"/>}
