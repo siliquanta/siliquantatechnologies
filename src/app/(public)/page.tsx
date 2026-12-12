@@ -16,32 +16,32 @@ import { CourseCard, Art } from '../../components/catalog';
 export const metadata = { alternates: { canonical: '/' } };
 export const dynamic = 'force-dynamic';
 
-export default function Home() {
-  return <Suspense fallback={<section className="original-home-hero" style={{minHeight:'100svh'}} aria-busy="true" aria-label="Loading the homepage"><div className="wrap original-hero-inner"><span className="eyebrow">Online VLSI Training</span></div></section>}><HomeContent/></Suspense>;
-}
-async function HomeContent() {
-  const [courses, content] = await Promise.all([getCourses(), getContent()]);
+export default async function Home() {
+  // The first response shows the authored hero directly, without a streamed
+  // hero placeholder that must be swapped in before a visitor can read it.
+  // Reuse the authoritative website copy; only the course data can stream later.
+  const courses = getCourses();
+  const copy = await getContent();
   return (
     <>
       <JsonLd data={organization()} />
-      <JsonLd data={courseList(courses)} />
       <section className={`original-home-hero ${goldenStyles.hero}`} data-gold-hero>
         <div className="wrap original-hero-inner">
           <div className="original-hero-copy">
             <p className="eyebrow">Online VLSI Training</p>
             <h1>
-              {content.heroTitle === 'Turn logic into design.' ||
-              content.heroTitle === 'Turn Logic Into Design.' ? (
+              {copy.heroTitle === 'Turn logic into design.' ||
+              copy.heroTitle === 'Turn Logic Into Design.' ? (
                 <>
                   Turn Logic
                   <br />
                   Into <em>Design.</em>
                 </>
               ) : (
-                content.heroTitle
+                copy.heroTitle
               )}
             </h1>
-            <p className="original-intro">{content.heroDescription}</p>
+            <p className="original-intro">{copy.heroDescription}</p>
             <div className="actions">
               <Link className="original-pill primary" href="/enquiry">
                 Open Enquiry Form
@@ -54,6 +54,20 @@ async function HomeContent() {
           <GoldenPrecision />
         </div>
       </section>
+      <Suspense fallback={<div style={{ minHeight: '100svh' }} aria-hidden="true" />}>
+        <HomeContent courses={courses} copy={copy} />
+      </Suspense>
+    </>
+  );
+}
+async function HomeContent({ courses, copy }: {
+  courses: ReturnType<typeof getCourses>;
+  copy: Awaited<ReturnType<typeof getContent>>;
+}) {
+  const catalog = await courses;
+  return (
+    <>
+      <JsonLd data={courseList(catalog)} />
       <div className="original-facts">
         <div className="wrap strip">
           <span>
@@ -61,7 +75,7 @@ async function HomeContent() {
           </span>
           <span>
             <Layers3 />
-            {courses.reduce((sum, c) => sum + c.modules.length, 0)} curriculum modules
+            {catalog.reduce((sum, c) => sum + c.modules.length, 0)} curriculum modules
           </span>
           <span>
             <Monitor />
@@ -80,7 +94,7 @@ async function HomeContent() {
           </Link>
         </div>
         <div className="cards">
-          {courses.map((course) => (
+          {catalog.map((course) => (
             <CourseCard key={course.slug} course={course} />
           ))}
         </div>
@@ -109,15 +123,15 @@ async function HomeContent() {
           </Link>
         </div>
       </section>
-      <HomeCurriculum courses={courses} />
+      <HomeCurriculum courses={catalog} />
       <section className="purpose">
         <div className="wrap section split">
           <div>
             <span className="eyebrow light">WHY WE STARTED SILIQUANTA</span>
-            <h2>{content.purposeTitle}</h2>
+            <h2>{copy.purposeTitle}</h2>
           </div>
           <div>
-            <p>{content.purposeDescription}</p>
+            <p>{copy.purposeDescription}</p>
             <Link className="button secondary" href="/about">
               Our approach <ArrowRight size={18} />
             </Link>

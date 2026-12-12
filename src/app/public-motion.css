@@ -6,6 +6,13 @@
   #main .original-hero-copy h1 em { background-size: 200% 200%; animation: sq-gradient-drift 9s ease-in-out infinite; }
   #main .original-hero-copy .original-intro { animation: sq-rise 760ms ease-out 220ms both; }
   #main .original-hero-copy .actions { animation: sq-rise 760ms ease-out 340ms both; }
+
+  /* This hero's title and summary are the desktop/mobile LCP candidates.
+     Paint the real text immediately; the Golden assembly and accent still animate. */
+  #main [data-gold-hero] .original-hero-copy,
+  #main [data-gold-hero] .original-hero-copy h1,
+  #main [data-gold-hero] .original-hero-copy .original-intro { animation: none; }
+
   #main .original-hero-visual img { animation: sq-chip-enter 1250ms cubic-bezier(.2,.75,.25,1) both, sq-float 6s ease-in-out 1250ms infinite; }
   #main .inner-hero-grid > div:first-child { animation: sq-enter 720ms ease-out both; }
   #main .original-hero-visual::before {
