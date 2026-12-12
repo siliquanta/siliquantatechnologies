@@ -90,3 +90,12 @@
   .reveal .sceneCopy, .reveal .still { position:relative; top:auto; }
   .scene:not(.opening) .card { margin:0 auto }
 }
+/* Keep tablet copy off the processor without replacing or cropping any art. */
+@media (min-width:721px) and (max-width:900px) {
+  .art canvas, .still { width:59vw; }
+  .opening :global(.original-hero-copy) { width:47%; }
+  .card { max-width:43vw; }
+}
+@media (min-width:1021px) and (max-width:1100px) {
+  .story { --sticky-nav:118px; }
+}
