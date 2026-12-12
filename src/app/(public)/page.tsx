@@ -1,7 +1,9 @@
+import { Suspense } from 'react';
 import { JsonLd } from '../../components/seo';
 import { organization, courseList } from '../../lib/seo';
 import '../home-design.css';
-import HeroMotion from '../../components/hero-motion';
+import GoldenPrecision from '../../components/golden-precision/visual';
+import goldenStyles from '../../components/golden-precision/visual.module.css';
 import HomeCurriculum from '../../components/home-curriculum';
 import { getCourses, getContent } from '../../lib/catalog';
 import Batches from '../../components/batches';
@@ -14,14 +16,17 @@ import { CourseCard, Art } from '../../components/catalog';
 export const metadata = { alternates: { canonical: '/' } };
 export const dynamic = 'force-dynamic';
 
-export default async function Home() {
+export default function Home() {
+  return <Suspense fallback={<section className="original-home-hero" style={{minHeight:'100svh'}} aria-busy="true" aria-label="Loading the homepage"><div className="wrap original-hero-inner"><span className="eyebrow">Online VLSI Training</span></div></section>}><HomeContent/></Suspense>;
+}
+async function HomeContent() {
   const courses = await getCourses();
   const content = await getContent();
   return (
     <>
       <JsonLd data={organization()} />
       <JsonLd data={courseList(courses)} />
-      <section className="original-home-hero">
+      <section className={`original-home-hero ${goldenStyles.hero}`} data-gold-hero>
         <div className="wrap original-hero-inner">
           <div className="original-hero-copy">
             <p className="eyebrow">Online VLSI Training</p>
@@ -47,7 +52,7 @@ export default async function Home() {
               </Link>
             </div>
           </div>
-          <HeroMotion />
+          <GoldenPrecision />
         </div>
       </section>
       <div className="original-facts">
