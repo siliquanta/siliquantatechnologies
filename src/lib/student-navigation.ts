@@ -10,6 +10,7 @@ export const studentSections=[
  {key:'fees',title:'Fees & receipts',description:'Offline payment records and receipts.'},
  {key:'certificates',title:'Certificates',description:'Your course completion certificates.'},
  {key:'announcements',title:'Announcements',description:'Important updates from your training team.'},
- {key:'support',title:'Doubt support',description:'Ask questions and receive training support.'}
+ {key:'support',title:'Doubt support',description:'Ask questions and receive training support.'},
+ {key:'notifications',title:'Notifications',description:'Your learning and course updates.'}
 ] as const;
 export const studentHref=(key:string,batch?:string)=>(key==='dashboard'?'/student':'/student/'+key)+(batch?'?'+new URLSearchParams({batch}):'');

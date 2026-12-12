@@ -1,0 +1,10 @@
+.portal-content-loading{padding:clamp(16px,3vw,28px);width:100%;min-width:0}
+.portal-content-loading p{color:inherit;font-size:14px;margin:0 0 14px}
+.portal-loading-heading,.portal-loading-grid>div,.portal-loading-body{background:#e0e6ef;border-radius:12px;animation:portal-pulse 1.4s ease-in-out infinite alternate}
+.portal-loading-heading{height:26px;width:min(240px,60%);margin-bottom:24px}
+.portal-loading-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:18px}
+.portal-loading-grid>div{height:96px}.portal-loading-body{height:230px}
+.portal-link-pending{display:inline-block!important;flex:0 0 12px!important;width:12px;height:12px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:portal-spin .7s linear infinite;margin-left:auto}
+@keyframes portal-pulse{to{opacity:.45}}@keyframes portal-spin{to{transform:rotate(360deg)}}
+@media(max-width:600px){.portal-loading-grid{grid-template-columns:1fr 1fr}}
+@media(prefers-reduced-motion:reduce){.portal-loading-heading,.portal-loading-grid>div,.portal-loading-body,.portal-link-pending{animation:none}}
