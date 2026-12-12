@@ -1,6 +1,6 @@
 .whatsapp-contact {
   position: fixed;
-  right: max(20px, env(safe-area-inset-right));
+  right: max(12px, env(safe-area-inset-right));
   bottom: calc(82px + env(safe-area-inset-bottom));
   z-index: 19;
   display: grid;
@@ -38,20 +38,28 @@
 }
 .whatsapp-contact:active { transform: scale(.95); }
 
-.whatsapp-contact[data-obscured],
-body:has(.header .menu-toggle[aria-expanded="true"], dialog[open], .cookie-panel) .whatsapp-contact {
-  visibility: hidden;
-  pointer-events: none;
+.wa-contact-slot { display: contents; }
+
+/* Use the right page gutter when there is room. On narrower screens the
+   global sticky header reserves a measured-by-CSS slot for the fixed control.
+   Its static-position box follows that slot without hiding during scroll. */
+@media (max-width: 1319px) {
+  .wa-contact-slot {
+    display: block;
+    flex: 0 0 58px;
+    height: 58px;
+  }
+  .wa-contact-slot .whatsapp-contact { inset: auto; }
+}
+@media (min-width: 1101px) and (max-width: 1319px) {
+  .lms-public-header .nav { gap: 12px; }
+  .lms-public-header .nav nav { gap: 14px; }
 }
 .cookie-panel { bottom: calc(152px + env(safe-area-inset-bottom)); }
 .offer-launch { bottom: calc(20px + env(safe-area-inset-bottom)); }
 @media (max-width: 640px) {
-  .whatsapp-contact {
-    right: max(12px, env(safe-area-inset-right));
-    bottom: calc(72px + env(safe-area-inset-bottom));
-    width: 54px;
-    height: 54px;
-  }
+  .wa-contact-slot { flex-basis: 54px; height: 54px; }
+  .whatsapp-contact { width: 54px; height: 54px; }
   .offer-launch { bottom: calc(12px + env(safe-area-inset-bottom)); }
   .cookie-panel { bottom: calc(138px + env(safe-area-inset-bottom)); max-height: calc(100dvh - 150px); overflow: auto; }
 }
@@ -59,4 +67,4 @@ body:has(.header .menu-toggle[aria-expanded="true"], dialog[open], .cookie-panel
   .whatsapp-contact { transition: none; }
   .whatsapp-contact:is(:hover, :active) { transform: none; }
 }
-@media print { .whatsapp-contact { display: none; } }
+@media print { .wa-contact-slot, .whatsapp-contact { display: none; } }
