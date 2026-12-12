@@ -59,7 +59,9 @@
 .card .label { color:var(--champagne); font:700 .67rem/1.4 ui-monospace,monospace; text-transform:uppercase; letter-spacing:.13em; margin-bottom:11px }
 .tunnel { grid-template-rows:minmax(calc(var(--chapter-height)*1.35),auto) auto }
 .tunnel > .still { top:calc(var(--chapter-height)*.57) }
-.reveal { display:grid; position:relative; isolation:isolate; min-block-size:var(--chapter-height); align-items:center }
+.reveal { display:grid; position:relative; isolation:isolate; min-block-size:calc(var(--chapter-height)*1.57); align-items:start }
+.reveal .sceneCopy { position:sticky; top:clamp(285px,42svh,460px); align-self:start; }
+.reveal .still { top:calc(var(--chapter-height)/2); }
 @media (max-width:720px) {
   .story { --chapter-height:max(585px,calc(100svh - var(--sticky-nav))) }
   .art { justify-items:center; align-items:start; padding-top:17px }
@@ -76,7 +78,8 @@
   .scene:not(.opening), .reveal { align-items:end; padding-bottom:clamp(26px,7svh,64px) }
   .tunnel { grid-template-rows:minmax(calc(var(--chapter-height)*1.24),auto) auto }
   .tunnel > .sceneCopy { align-self:start; padding-top:min(70vw,52svh) }
-  .tunnel > .still { top:17px }
+  .tunnel > .still, .reveal .still { top:17px }
+  .reveal .sceneCopy { top:clamp(290px,53svh,490px); }
 }
 @media (prefers-reduced-motion:reduce) {
   .art { display:none }
@@ -84,5 +87,6 @@
   .scene:not(.opening) > .still, .reveal > .still { position:relative; top:auto; right:auto; transform:none; margin:0 auto; width:min(100%,780px); }
   .scene:not(.opening) .sceneCopy { padding-top:0; margin-top:10px; }
   .reveal { min-height:0; padding-block:30px 0; display:flex; flex-direction:column; align-items:stretch }
+  .reveal .sceneCopy, .reveal .still { position:relative; top:auto; }
   .scene:not(.opening) .card { margin:0 auto }
 }

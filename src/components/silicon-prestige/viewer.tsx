@@ -25,7 +25,7 @@ export default function PrestigeViewer(){
       nav=parseFloat(getComputedStyle(root).getPropertyValue('--sticky-nav'))||82;
       top=track.getBoundingClientRect().top+scrollY;
       points=landmarks.map(n=>n.getBoundingClientRect().top+scrollY-top);
-      points.push(points[4]+Math.max(180,landmarks[4].offsetHeight*.54));
+      points.push(points[4]+Math.max(180,(window.innerHeight-nav)*.53));
       const cssWidth=el.clientWidth||art.clientWidth;
       const px=Math.min(1.5,(window.devicePixelRatio||1)*(narrow.matches?1:.92));
       engine.resize(Math.min(narrow.matches?1.1:1.48,Math.max(.42,cssWidth/720*px*quality)));

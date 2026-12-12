@@ -19,9 +19,9 @@ for(const [device,width,height] of [['desktop',1440,960],['phone',390,844]] as c
     await expect(root).toHaveAttribute('data-prestige-renderer','canvas');
     const p=()=>root.evaluate(e=>+e.style.getPropertyValue('--prestige-progress'));
     const jump=async(i:number,f=.1)=>page.evaluate(([i,f])=>{
-      const nodes=document.querySelectorAll<HTMLElement>('[data-prestige-chapter],[data-prestige-reveal]');
+      const nodes=document.querySelector('[data-prestige-track]')!.querySelectorAll<HTMLElement>('[data-prestige-chapter],[data-prestige-reveal]');
       const node=nodes[i], start=node.getBoundingClientRect().top+scrollY;
-      const gap=nodes[i+1]?nodes[i+1].getBoundingClientRect().top+scrollY-start:node.offsetHeight*.54;
+      const gap=nodes[i+1]?nodes[i+1].getBoundingClientRect().top+scrollY-start:Math.max(180,(innerHeight-82)*.53);
       scrollTo({top:i||f?start-80+gap*f:0,behavior:'instant'});
     },[i,f]);
     expect(await p()).toBeLessThan(.02);
