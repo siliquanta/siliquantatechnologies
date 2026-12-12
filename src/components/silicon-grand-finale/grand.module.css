@@ -1,0 +1,73 @@
+.story:global(.original-home-hero) { overflow:clip; }
+.story {
+  --nav-inset:82px;
+  --stage-size:max(510px,calc(100svh - var(--nav-inset)));
+  --grand-progress:0;
+  position:relative; isolation:isolate; overflow:clip;
+}
+.story[data-grand-renderer=canvas] { min-block-size:calc(var(--stage-size) + 510svh); }
+.sticky { position:sticky; top:var(--nav-inset); min-block-size:var(--stage-size); display:grid; align-items:center; overflow:hidden; }
+.story[data-grand-renderer=canvas] .sticky { block-size:var(--stage-size); }
+.art {
+  position:absolute; inset:0; display:grid; align-items:center; justify-items:end;
+  overflow:hidden; pointer-events:none; z-index:-1;
+}
+.canvas, .poster {
+  display:block; width:min(85vw,1240px); max-height:100%; height:auto; object-fit:contain;
+}
+.canvas { display:none; }
+.story[data-grand-renderer=canvas] .canvas { display:block; }
+.story[data-grand-renderer=canvas] .art .poster { display:none; }
+.hero { min-width:0; }
+.hero :global(.original-hero-inner) { min-block-size:0; }
+.captions { position:absolute; inset:0; pointer-events:none; }
+.caption {
+  display:none; position:absolute; top:50%; transform:translateY(-50%);
+  left:clamp(20px,7vw,140px); max-width:min(29vw,365px);
+  color:#f6faff; padding:16px; border-radius:10px; background:#080e21de;
+}
+.caption h2, .fallback h2 { font-size:clamp(1.6rem,3.25vw,3.2rem); line-height:1.08; margin:10px 0; color:#f6faff; }
+.caption p, .fallback p { color:#d4dfee; margin:0; }
+.caption .kicker, .fallback .kicker { color:#e4ca95; font:700 .69rem/1.4 ui-monospace,monospace; letter-spacing:.14em; }
+.story[data-grand-phase]:not([data-grand-phase="1"]) .hero { visibility:hidden; }
+.story[data-grand-phase="2"] [data-grand-caption="2"],
+.story[data-grand-phase="3"] [data-grand-caption="3"],
+.story[data-grand-phase="4"] [data-grand-caption="4"],
+.story[data-grand-phase="5"] [data-grand-caption="5"],
+.story[data-grand-phase="6"] [data-grand-caption="6"],
+.story[data-grand-phase="7"] [data-grand-caption="7"],
+.story[data-grand-phase="8"] [data-grand-caption="8"],
+.story[data-grand-phase="9"] [data-grand-caption="9"] { display:block; }
+.guide { margin:0; position:absolute; bottom:17px; left:clamp(20px,5vw,75px); right:clamp(20px,5vw,75px); display:flex; justify-content:space-between; pointer-events:none; color:#e8d1a1; font:700 .65rem/1.4 ui-monospace,monospace; text-transform:uppercase; letter-spacing:.13em;}
+.progress { position:absolute; bottom:0; left:0; right:0; height:3px; background:#dbe7ff23; }
+.progress div { height:100%; background:#dcc08b; transform:scaleX(var(--grand-progress)); transform-origin:left; }
+.fallback { display:block; }
+.fallback section { padding-block:30px; text-align:center; }
+.fallback img { width:min(100%,700px); margin:0 auto 15px; }
+.story[data-grand-renderer=canvas] .fallback { display:none; }
+@media (min-width:1021px) and (max-width:1100px) { .story { --nav-inset:118px; } }
+@media (min-width:721px) and (max-width:960px) {
+ .hero :global(.original-hero-copy) { width:48%; }
+ .art { inset-inline-start:19%; }
+}
+@media (max-width:720px) {
+ .story { --stage-size:max(525px,calc(100svh - var(--nav-inset))); }
+ .sticky { align-items:start; }
+ .art { align-items:start; inset:0; justify-items:center; }
+ .art .poster, .canvas { width:min(100%,560px); max-height:63%; }
+ .art .poster { width:auto; max-width:100%; max-height:194px; }
+ .hero :global(.original-hero-inner) { padding-top:clamp(196px,53vw,300px); padding-bottom:42px; }
+ .hero :global(.original-hero-copy) { width:100%; }
+ .hero :global(.actions) { margin-block:10px; gap:7px; }
+ .caption { transform:none; top:auto; bottom:126px; left:20px; right:20px; max-width:none; padding:13px 15px; }
+ .caption h2 { font-size:clamp(1.65rem,6.5vw,2.5rem); margin:6px 0; }
+ .caption p { font-size:.88rem; line-height:1.4; }
+}
+@media (max-width:440px) and (max-height:750px) {
+ .hero :global(.original-hero-inner) { padding-top:clamp(180px,51vw,225px); }
+ .hero :global(.original-home-hero h1) { margin-bottom:14px; }
+}
+@media (prefers-reduced-motion:reduce) {
+ .sticky { position:relative; }
+ .guide, .progress { display:none; }
+}
