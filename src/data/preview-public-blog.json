@@ -1,0 +1,67 @@
+[
+  {
+    "slug": "digital-electronics-before-vlsi",
+    "title": "Five Digital Electronics Concepts to Learn Before VLSI",
+    "excerpt": "Strengthen your foundation in logic, storage, clocking and timing before working with semiconductor design tools.",
+    "body": "A strong foundation in digital electronics helps you understand why design and verification tools produce particular results. Before learning complex tool commands, work through five essential concepts.\n\n## 1. Boolean logic\nUnderstand truth tables, basic gates and Boolean simplification. Implement the same logic in different forms and compare the resulting expressions.\n\n## 2. Combinational circuits\nStudy multiplexers, decoders, encoders and adders. Their ideal outputs depend on the current inputs, but real implementations have propagation delay.\n\n## 3. Sequential circuits\nLearn how flip-flops and registers store state. Build a simple counter and a finite state machine. Think carefully about reset behavior and what changes at a clock edge.\n\n## 4. Timing\nSetup time and hold time describe constraints around the clock edge for a storage element. Understand how data arrival, clock arrival and propagation delay affect timing. Practice reading a simple timing diagram and identifying which transitions matter.\n\n## 5. Hardware description\nDescribe a small circuit in Verilog or SystemVerilog, simulate it and compare the waveform against your expected behavior. Remember that synthesizable hardware descriptions represent circuits, not simply software instructions.\n\n## A practical study routine\nSpend time on a concept, build a small example, verify it and explain it without notes. Keep a learning journal containing diagrams, errors and corrected solutions. This foundation will be useful whether you choose physical design, verification or custom layout.\n\nExplore Siliquanta's curriculum to see how these fundamentals connect with each specialization.",
+    "category": "VLSI fundamentals",
+    "cover": "design-verification",
+    "published_at": "2026-12-10 09:09:31.893642+00",
+    "updated_at": "2026-12-10 09:09:31.893642+00",
+    "id": "public-fixture-0",
+    "status": "published",
+    "version": 0
+  },
+  {
+    "slug": "analog-layout-fundamentals",
+    "title": "Analog IC Layout: Why Geometry Matters",
+    "excerpt": "Discover how device placement, matching, guard rings and verification influence custom integrated circuit performance.",
+    "body": "An analog schematic describes electrical connections and device sizes, but a physical layout also introduces geometry-dependent effects. Layout engineers must consider device matching, unwanted resistance and capacitance, noise and the rules of the manufacturing process.\n\n## Think beyond connectivity\nTwo devices that look identical on a schematic may behave differently because of their surroundings. Orientation, nearby structures and process variation can affect matching. Study the circuit's sensitive nodes before arranging its devices.\n\n## Matching and symmetry\nInterdigitated and common-centroid arrangements can help reduce certain systematic mismatch effects. Their suitability depends on the circuit, device geometry and process. Symmetric routing and appropriate dummy structures may also help, but they are not substitutes for careful electrical analysis.\n\n## Wells, taps and guard rings\nWell and substrate contacts help establish the intended potentials. Guard rings can isolate sensitive circuits from unwanted substrate coupling in suitable layouts. Follow the process design kit and the circuit designer's requirements.\n\n## Physical verification\nDesign rule checking (DRC) checks specified geometric rules. Layout versus schematic (LVS) compares the extracted layout connectivity and devices against the intended schematic. Parasitic extraction supports subsequent electrical simulation. A clean DRC and LVS result does not guarantee analog performance.\n\n## Practice project\nLay out a simple matched transistor pair using an appropriate training process. Compare alternative arrangements and inspect the extracted results. Record your design choices and their trade-offs.\n\nFurther reading: Cadence, Analog Layout – Wells, Taps, and Guard rings — https://community.cadence.com/cadence_blogs_8/b/cic/posts/analog-layout-wells-taps-and-guard-rings",
+    "category": "Analog layout",
+    "cover": "analog-layout",
+    "published_at": "2026-12-10 09:09:31.893642+00",
+    "updated_at": "2026-12-10 09:09:31.893642+00",
+    "id": "public-fixture-1",
+    "status": "published",
+    "version": 0
+  },
+  {
+    "slug": "systemverilog-uvm-verification",
+    "title": "Design Verification: From SystemVerilog to UVM",
+    "excerpt": "Understand how a verification engineer builds tests, checks results and develops reusable verification environments.",
+    "body": "A digital design can compile successfully and still behave incorrectly. Design verification aims to uncover these functional problems before fabrication by checking a design against its specification.\n\n## Start with the specification\nIdentify the expected behavior, legal inputs, reset behavior and important corner cases. A verification plan translates these requirements into concrete checks. For a FIFO, for example, consider empty and full conditions, simultaneous read and write, ordering and reset.\n\n## Learn SystemVerilog\nSystemVerilog supports hardware descriptions and verification constructs. Learn testbench structure, assertions, classes, randomization and functional coverage. Begin with directed tests that are easy to debug, then add constrained-random stimulus where appropriate.\n\n## Understand UVM\nUniversal Verification Methodology is a standardized methodology supported by a SystemVerilog class library. It helps engineers organize reusable testbenches. A driver applies transactions, a monitor observes interfaces, and a scoreboard can compare observed behavior with expected results.\n\n## Coverage and debugging\nPassing a test is not the same as verifying every requirement. Review coverage gaps, investigate unexpected waveforms and record reproducible failures. Coverage metrics inform decisions but do not by themselves prove that a design is defect-free.\n\n## Practice project\nCreate a testbench for a small FIFO or counter. Add a reference model, directed corner cases and assertions. Document what is covered and what remains untested.\n\nFurther reading: Accellera UVM standards and resources — https://www.accellera.org/downloads/standards",
+    "category": "Design verification",
+    "cover": "design-verification",
+    "published_at": "2026-12-10 09:09:31.893642+00",
+    "updated_at": "2026-12-10 09:09:31.893642+00",
+    "id": "public-fixture-2",
+    "status": "published",
+    "version": 0
+  },
+  {
+    "slug": "starting-vlsi-career",
+    "title": "How to Start Your VLSI Learning Journey",
+    "excerpt": "A practical roadmap for electronics students and graduates choosing their first semiconductor specialization.",
+    "body": "Starting in VLSI can feel overwhelming because the field includes several different engineering roles. Begin by developing a strong foundation, then choose a specialization that matches your interests.\n\n## Build your foundations\nReview Boolean logic, combinational and sequential circuits, CMOS fundamentals and basic computer architecture. Practice using Linux, navigating files and reading technical documentation. These skills help you work with design tools more confidently.\n\n## Choose your direction\n- Physical design: focus on timing, floorplanning, placement and routing.\n- Design verification: focus on testing digital functionality, debugging and coverage.\n- Analog and custom IC layout: focus on device geometry, matching, parasitics and physical verification.\n\n## Learn by doing\nChoose a manageable project and keep a record of your work. Write down the design goal, inputs, tool outputs, errors, attempted fixes and final results. A well-explained small project can demonstrate more understanding than a large project you cannot explain.\n\n## Prepare for technical discussions\nPractice explaining setup and hold timing, finite state machines or transistor behavior, depending on your chosen track. When you make a mistake, explain how you identified it and what evidence confirmed the correction.\n\nReview the three Siliquanta course curricula and speak with the admissions team about prerequisites, schedules and tool access before choosing a program. Training is a step toward building skills, not a guarantee of employment.",
+    "category": "Career guidance",
+    "cover": "practice",
+    "published_at": "2026-12-10 09:09:31.893642+00",
+    "updated_at": "2026-12-10 09:09:31.893642+00",
+    "id": "public-fixture-3",
+    "status": "published",
+    "version": 0
+  },
+  {
+    "slug": "understanding-rtl-to-gdsii",
+    "title": "From RTL to GDSII: Understanding the Physical Design Flow",
+    "excerpt": "Follow a digital chip from hardware description to physical layout, and learn what engineers check at each stage.",
+    "body": "A digital chip begins as a description of behavior. Physical design turns a logical implementation into geometry that can be manufactured. The challenge is to meet timing, power, area and manufacturing constraints together.\n\n## 1. Synthesis and design inputs\nLogic synthesis maps RTL to a network of cells from a technology library. Learn to recognize the gate-level netlist, timing constraints and library data before moving to implementation.\n\n## 2. Floorplanning and power\nDecide the die and core dimensions, place major macros and reserve space for interconnect. The power distribution network must support the design's expected current demand. A poor floorplan can create congestion that is difficult to resolve later.\n\n## 3. Placement and clock distribution\nPlace standard cells legally and optimize their arrangement for timing and congestion. Clock tree synthesis builds a clock distribution network and manages clock skew and latency. Timing analysis guides these decisions.\n\n## 4. Routing and signoff\nRouting creates the metal connections between cells. Engineers analyze extracted parasitics, check timing across relevant operating conditions, and use physical verification to detect layout-rule and connectivity violations. Problems often require revisiting earlier stages.\n\n## Try this as a learning exercise\nChoose a small digital block. Record the inputs and outputs of each implementation step. Compare timing and congestion reports before and after a design change. Explain why the change helped or hurt rather than simply memorizing commands.\n\nExplore the Physical Design curriculum at Siliquanta to learn how these concepts connect to hands-on training.\n\nFurther reading: OpenROAD documentation — https://openroad.readthedocs.io/en/latest/main/README.html",
+    "category": "Physical design",
+    "cover": "physical-design",
+    "published_at": "2026-12-10 09:09:31.893642+00",
+    "updated_at": "2026-12-10 09:09:31.893642+00",
+    "id": "public-fixture-4",
+    "status": "published",
+    "version": 0
+  }
+]

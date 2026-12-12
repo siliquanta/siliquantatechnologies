@@ -20,8 +20,7 @@ export default function Home() {
   return <Suspense fallback={<section className="original-home-hero" style={{minHeight:'100svh'}} aria-busy="true" aria-label="Loading the homepage"><div className="wrap original-hero-inner"><span className="eyebrow">Online VLSI Training</span></div></section>}><HomeContent/></Suspense>;
 }
 async function HomeContent() {
-  const courses = await getCourses();
-  const content = await getContent();
+  const [courses, content] = await Promise.all([getCourses(), getContent()]);
   return (
     <>
       <JsonLd data={organization()} />

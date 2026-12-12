@@ -23,9 +23,8 @@
   #main .original-facts .strip span:nth-child(2) { animation-delay: 90ms; }
   #main .original-facts .strip span:nth-child(3) { animation-delay: 180ms; }
 
-  #main [data-sq-reveal="pending"]:not(:focus-within) { opacity: 0; }
   #main [data-sq-reveal="in"] {
-    animation: sq-reveal 760ms cubic-bezier(.2,.75,.25,1) var(--sq-delay, 0ms) backwards;
+    animation: sq-reveal 490ms cubic-bezier(.2,.75,.25,1) var(--sq-delay, 0ms) backwards;
   }
   #main [data-sq-reveal="in"]:focus-within,
   #main .original-hero-copy:focus-within,
@@ -60,6 +59,16 @@
     animation: sq-stage-fade 360ms cubic-bezier(.2,.75,.25,1) both;
   }
 
+  /* Stop ambient public-site loops outside the viewport and in hidden tabs.
+     Golden Precision owns its own animation clock and is never selected here. */
+  :is(#main .original-chip[data-zone][data-sq-offscreen], #main[data-sq-tab-hidden] .original-chip[data-zone]) .zone,
+  :is(#main .original-chip[data-zone][data-sq-offscreen], #main[data-sq-tab-hidden] .original-chip[data-zone]) .zone :is(rect, path, circle),
+  :is(#main .original-hero-visual[data-sq-offscreen], #main[data-sq-tab-hidden] .original-hero-visual) img,
+  :is(#main .original-hero-visual[data-sq-offscreen], #main[data-sq-tab-hidden] .original-hero-visual)::before,
+  :is(#main .original-hero-visual[data-sq-offscreen], #main[data-sq-tab-hidden] .original-hero-visual)::after,
+  #main .original-hero-copy[data-sq-offscreen] h1 em,
+  #main[data-sq-tab-hidden] .original-hero-copy h1 em { animation-play-state: paused; }
+
   /* Refined hover and tactile transitions */
   #main .coursecard {
     transition: transform 320ms cubic-bezier(.2,.75,.25,1), box-shadow 320ms ease, border-color 320ms ease;
@@ -88,7 +97,7 @@
     #main .marketing-card:hover { box-shadow: 0 14px 34px rgba(16, 28, 58, .08); }
   }
   @media (max-width: 640px) {
-    #main [data-sq-reveal="in"] { animation-name: sq-reveal-mobile; animation-duration: 580ms; }
+    #main [data-sq-reveal="in"] { animation-name: sq-reveal-mobile; animation-duration: 410ms; }
   }
 }
 
@@ -96,8 +105,8 @@
 @keyframes sq-rise { from { opacity: .32; translate: 0 20px; } to { opacity: 1; translate: 0 0; } }
 @keyframes sq-chip-enter { from { opacity: .25; scale: .94; } to { opacity: 1; scale: 1; } }
 @keyframes sq-glow { 0%,100% { opacity: .12; } 35%,70% { opacity: .8; } 52% { opacity: .3; } }
-@keyframes sq-reveal { from { opacity: 0; translate: 0 30px; } to { opacity: 1; translate: 0 0; } }
-@keyframes sq-reveal-mobile { from { opacity: 0; translate: 0 18px; } to { opacity: 1; translate: 0 0; } }
+@keyframes sq-reveal { from { opacity: .36; translate: 0 calc(16px * var(--sq-direction, 1)); } to { opacity: 1; translate: 0 0; } }
+@keyframes sq-reveal-mobile { from { opacity: .42; translate: 0 calc(11px * var(--sq-direction, 1)); } to { opacity: 1; translate: 0 0; } }
 @keyframes sq-float { 0%,100% { translate: 0 0; } 50% { translate: 0 -8px; } }
 @keyframes sq-gradient-drift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
 @keyframes sq-scanline {

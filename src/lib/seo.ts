@@ -1,6 +1,6 @@
 import {siteURL} from './site-url';import {supportTel} from './contact';import type {Course} from './catalog';
 export const indexable=()=>process.env.VERCEL_ENV!=='preview'&&process.env.NEXT_PUBLIC_DESIGN_PREVIEW!=='1'&&!!siteURL();
-export function absolute(path:string){return new URL(path,siteURL()||'https://siliquantatechnologies.vercel.app').href}
+export function absolute(path:string){return new URL(path,siteURL()||'https://www.siliquantatechnologies.com').href}
 export const orgId=()=>absolute('/#organization');
 export function organization(){return {'@context':'https://schema.org','@type':'Organization','@id':orgId(),name:'Siliquanta Technologies',url:absolute('/'),logo:absolute('/brand/logo.webp'),description:'Online VLSI and semiconductor training in physical design, design verification and analog and custom IC layout.',email:'siliquanta@gmail.com',telephone:supportTel.replace(/^tel:/,''),sameAs:['https://www.instagram.com/siliquanta/','https://www.facebook.com/profile.php?id=61597506593863']}}
 export function courseData(c:Course){return {'@type':'Course','@id':absolute('/courses/'+c.slug+'#course'),url:absolute('/courses/'+c.slug),name:c.title,description:c.summary,provider:{'@type':'Organization','@id':orgId(),name:'Siliquanta Technologies',sameAs:absolute('/')}}}
