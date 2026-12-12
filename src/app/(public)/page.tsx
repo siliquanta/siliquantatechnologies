@@ -21,6 +21,9 @@ export default async function Home() {
   // hero placeholder that must be swapped in before a visitor can read it.
   // Reuse the authoritative website copy; only the course data can stream later.
   const courses = getCourses();
+  // Observe an early rejection while the site-copy read is still pending.
+  // HomeContent awaits the original promise and retains its normal error handling.
+  void courses.catch(() => {});
   const copy = await getContent();
   return (
     <>
