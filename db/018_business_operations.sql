@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS siliquanta.portal_invitations (
  batch_id bigint NOT NULL REFERENCES siliquanta.batches(id),
  state text NOT NULL DEFAULT 'pending' CHECK(state IN ('pending','sending','sent','failed','revoked')),
  attempts integer NOT NULL DEFAULT 0,
+ delivery_generation integer NOT NULL DEFAULT 1,
  attempted_at timestamptz,
  first_attempt_at timestamptz,
  sent_at timestamptz,
@@ -19,6 +20,7 @@ CREATE TABLE IF NOT EXISTS siliquanta.portal_invitations (
  created_at timestamptz NOT NULL DEFAULT now(),
  UNIQUE(role,email,batch_id)
 );
+ALTER TABLE siliquanta.portal_invitations ADD COLUMN IF NOT EXISTS delivery_generation integer NOT NULL DEFAULT 1;
 CREATE INDEX IF NOT EXISTS portal_invite_pending ON siliquanta.portal_invitations(state,created_at);
 -- Existing enrolment rules and legacy audit events remain intact. Invitation is committed with the enrolment.
 CREATE OR REPLACE FUNCTION siliquanta.enrol_and_invite(p_email text,p_name text,p_batch bigint,p_course text,p_actor text,p_actor_name text,p_actor_email text,p_lead bigint,p_invite boolean)
@@ -45,7 +47,7 @@ BEGIN
  END IF;
  SELECT id INTO tid FROM siliquanta.trainers WHERE email=p_email AND active AND (p_invite OR clerk_user_id IS NOT NULL) FOR UPDATE;
  IF tid IS NULL THEN RETURN; END IF;
- INSERT INTO siliquanta.batch_trainers(batch_id,trainer_id,active) VALUES(p_batch,tid,true) ON CONFLICT(batch_id,trainer_id) DO UPDATE SET active=true;
+ INSERT INTO siliquanta.batch_trainers(batch_id,trainer_id,active) VALUES(p_batch,tid,true) ON CONFLICT ON CONSTRAINT batch_trainers_pkey DO UPDATE SET active=true;
  IF p_invite THEN
   INSERT INTO siliquanta.portal_invitations(role,email,batch_id) VALUES('trainer',p_email,p_batch) ON CONFLICT(role,email,batch_id) DO NOTHING RETURNING id INTO iid;
  END IF;
