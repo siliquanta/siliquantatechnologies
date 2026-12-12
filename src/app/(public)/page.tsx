@@ -1,7 +1,8 @@
+import { Suspense } from 'react';
 import { JsonLd } from '../../components/seo';
 import { organization, courseList } from '../../lib/seo';
 import '../home-design.css';
-import HeroMotion from '../../components/hero-motion';
+import SiliconJourney from '../../components/silicon-journey/story';
 import HomeCurriculum from '../../components/home-curriculum';
 import { getCourses, getContent } from '../../lib/catalog';
 import Batches from '../../components/batches';
@@ -14,14 +15,25 @@ import { CourseCard, Art } from '../../components/catalog';
 export const metadata = { alternates: { canonical: '/' } };
 export const dynamic = 'force-dynamic';
 
-export default async function Home() {
-  const courses = await getCourses();
-  const content = await getContent();
+export default function Home() {
+  return (
+    <Suspense fallback={
+      <section className="original-home-hero" style={{minHeight:'100svh'}} aria-busy="true" aria-label="Loading the homepage">
+        <div className="wrap original-hero-inner"><span className="eyebrow">Online VLSI Training</span></div>
+      </section>
+    }>
+      <HomeContent />
+    </Suspense>
+  );
+}
+
+async function HomeContent() {
+  const [courses,content] = await Promise.all([getCourses(),getContent()]);
   return (
     <>
       <JsonLd data={organization()} />
       <JsonLd data={courseList(courses)} />
-      <section className="original-home-hero">
+      <SiliconJourney courses={courses.map(({slug, title}) => ({slug, title}))}>
         <div className="wrap original-hero-inner">
           <div className="original-hero-copy">
             <p className="eyebrow">Online VLSI Training</p>
@@ -47,9 +59,8 @@ export default async function Home() {
               </Link>
             </div>
           </div>
-          <HeroMotion />
         </div>
-      </section>
+      </SiliconJourney>
       <div className="original-facts">
         <div className="wrap strip">
           <span>
@@ -65,7 +76,7 @@ export default async function Home() {
           </span>
         </div>
       </div>
-      <section className="wrap section">
+      <section className="wrap section" id="home-courses">
         <div className="sectionhead">
           <div>
             <span className="eyebrow">FIND YOUR SPECIALIZATION</span>
