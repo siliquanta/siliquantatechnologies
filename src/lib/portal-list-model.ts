@@ -1,4 +1,4 @@
-export type ListColumn={key:string;label:string;numeric?:boolean;locked?:boolean;action?:boolean;filterParam?:string;sortOnly?:boolean;exact?:boolean;filterKey?:string};
+export type ListColumn={key:string;label:string;numeric?:boolean;locked?:boolean;action?:boolean;filterParam?:string;sortOnly?:boolean;exact?:boolean;filterKey?:string;defaultHidden?:boolean};
 export type ListFilter={key:string;label:string;kind?:'text'|'select'|'date';options?:{value:string;label:string}[];placeholder?:string;defaultVisible?:boolean;wide?:boolean};
 export type ListParams=Record<string,string|undefined>;
 export const LIST_SIZES=[10,25,50,100] as const;
