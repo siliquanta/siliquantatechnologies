@@ -30,24 +30,17 @@ test('public motion survives navigation and leaves courses accessible', async ({
   await expect(page.locator('.coursecard').first()).toBeFocused();
 });
 
-test('hero loops until paused; offscreen courses reveal on scroll', async ({page}) => {
-  await page.setViewportSize({width: 1280,height: 720});
+test('Golden Precision assembly advances and honors reduced motion; courses remain accessible', async ({page}) => {
+  await page.setViewportSize({width:1280,height:720});
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.goto('/');
-  const artwork = page.locator('.original-hero-visual img');
-  await expect(artwork).toHaveCSS('animation-iteration-count','1, infinite');
-  const card = page.locator('.coursecard').first();
-  await expect(card).toHaveAttribute('data-sq-reveal','pending');
-  await expect(card).toHaveCSS('opacity','0');
-  await page.getByRole('button',{name:'Pause hero animation'}).click();
-  await expect(artwork).toHaveAttribute('src','/art/original-hero-static.svg');
-  await expect(artwork).toHaveCSS('animation-name','none');
-  await page.getByRole('button',{name:'Resume hero animation'}).click();
-  await expect(artwork).toHaveAttribute('src','/art/original-hero.svg');
-  await page.evaluate(() => window.scrollTo({top:document.querySelector('.coursecard')!.getBoundingClientRect().top + window.scrollY - 220,behavior:'instant'}));
-  await expect(card).toHaveAttribute('data-sq-reveal','in');
-  await expect(card).toHaveCSS('opacity','1');
+  const art=page.getByRole('img',{name:/Golden Precision Signature/});
+  await expect(art).toHaveAttribute('data-gold-ready','true');
+  await expect.poll(async()=>Number(await art.getAttribute('data-gold-elapsed')||0)).toBeGreaterThan(0.1);
   await page.emulateMedia({reducedMotion:'reduce'});
-  await expect(page.locator('.sq-motion-toggle')).toBeHidden();
+  await expect(art).toHaveAttribute('data-gold-elapsed','12.000');
+  const card=page.locator('.coursecard').first();
+  await card.scrollIntoViewIfNeeded();
+  await expect(card).toBeVisible();
   await expect(card).toHaveCSS('opacity','1');
 });

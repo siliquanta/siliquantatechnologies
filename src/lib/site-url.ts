@@ -1,1 +1,1 @@
-export function siteURL(){const raw=process.env.NEXT_PUBLIC_SITE_URL||(process.env.VERCEL_PROJECT_PRODUCTION_URL?'https://'+process.env.VERCEL_PROJECT_PRODUCTION_URL:'');try{const url=new URL(raw);return ['http:','https:'].includes(url.protocol)?url.origin:null}catch{return null}}
+export function siteURL(){const raw=process.env.VERCEL_ENV ? 'https://www.siliquantatechnologies.com' : process.env.NEXT_PUBLIC_SITE_URL||'https://www.siliquantatechnologies.com';try{const url=new URL(raw);return ['http:','https:'].includes(url.protocol)?url.origin:null}catch{return null}}

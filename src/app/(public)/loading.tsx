@@ -1,1 +1,0 @@
-export default function Loading(){return <section className="wrap section" aria-busy="true" role="status"><div className="skeleton" style={{height:30,width:'45%'}}/><div className="skeleton" style={{height:64,width:'80%'}}/><p>Loading page…</p></section>}
