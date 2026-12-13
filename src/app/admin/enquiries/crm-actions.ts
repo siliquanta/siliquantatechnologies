@@ -1,6 +1,7 @@
 'use server';import {admin} from '../../../lib/admin';import {db} from '../../../lib/db';import {z} from 'zod';import {recordId,type Result} from '../../../lib/lms-shared';import {revalidatePath} from 'next/cache';
 export async function saveFollowUp(form:FormData):Promise<Result>{const u=await admin();if(!u)return {ok:false,message:'Access denied.'};const d=z.object({id:recordId,due:z.union([z.literal(''),z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/)]),priority:z.enum(['low','normal','high']),note:z.string().trim().max(2000)}).safeParse(Object.fromEntries(form));if(!d.success)return {ok:false,message:'Check follow-up details.'};const x=d.data,date=x.due?new Date(x.due+'+05:30'):null;if(date&&!Number.isFinite(+date))return {ok:false,message:'Invalid date.'};try{const r=await db({...u,role:'admin'})`WITH changed AS (UPDATE siliquanta.leads SET follow_up_at=${date?.toISOString()||null}::timestamptz,priority=${x.priority},updated_at=now() WHERE id=${x.id}::bigint RETURNING id),note AS (INSERT INTO siliquanta.lead_notes(lead_id,actor,body) SELECT id,${u.id},${x.note} FROM changed WHERE ${x.note}<>'' RETURNING id) INSERT INTO siliquanta.audit(actor,action,target) SELECT ${u.id},'lead.followup.updated',id::text FROM changed RETURNING target`;if(!r.length)return {ok:false,message:'Lead not found.'};revalidatePath('/admin/enquiries');revalidatePath('/admin');return {ok:true,message:'Follow-up saved.'}}catch{return {ok:false,message:'Unable to save follow-up.'}}}
 import courses from '../../../data/courses.json';
+import {checkLeadFile,inspectLeadCsv,type LeadImportIssue} from '../../../lib/crm-csv';
 const stages=['new','contacted','counselling','interested','payment_pending','admission_confirmed','enrolled','deferred','not_interested','lost','closed'] as const;
 const sources=['website','brochure','webinar','demo','manual','whatsapp','phone','referral','social_media','other'] as const;
 const details=z.object({name:z.string().trim().min(2).max(100),email:z.union([z.literal(''),z.string().trim().toLowerCase().email().max(254)]),phone:z.string().trim().regex(/^$|^\+?[0-9]{7,15}$/),course:z.string().refine(v=>!v||courses.some(c=>c.slug===v)),qualification:z.string().trim().max(200),source:z.enum(sources),priority:z.enum(['low','normal','high']),due:z.string().regex(/^$|^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/),note:z.string().trim().max(2000)});
@@ -19,21 +20,27 @@ export async function archiveLead(form:FormData):Promise<Result>{
 }
 
 async function readLeadCsv(form:FormData){
- const file=form.get('csv');if(!(file instanceof File)||file.size>100000||file.size===0)return {ok:false as const,message:'Choose a CSV file of at most 100 KB.'};
- const {parseCsv}=await import('../../../lib/crm-csv');let rows:string[][];try{rows=parseCsv(await file.text())}catch{return {ok:false as const,message:'Invalid CSV quoting.'}}
- const header=rows.shift()?.map(x=>x.trim().toLowerCase());if(!header||!header.includes('name')||(!header.includes('email')&&!header.includes('phone'))||new Set(header).size!==header.length||rows.length<1||rows.length>100)return {ok:false as const,message:'Use a name header, email or phone, and 1–100 records with unique headers.'};
- const allowed=['name','email','phone','course','qualification','source','priority','due','note'];
- if(header.some(h=>!allowed.includes(h)))return {ok:false as const,message:'Unknown CSV column. Use the documented template.'};
- const data=[];for(let i=0;i<rows.length;i++){if(rows[i].length!==header.length)return {ok:false as const,message:'Invalid field count at data row '+(i+1)+'. Nothing imported.'};const raw={name:'',email:'',phone:'',course:'',qualification:'',source:'manual',priority:'normal',due:'',note:'',...Object.fromEntries(header.map((h,j)=>[h,rows[i][j]]))};const d=details.safeParse(raw);if(!d.success||(!d.data.email&&!d.data.phone)||!['manual','whatsapp','phone','referral','social_media','other'].includes(d.data.source))return {ok:false as const,message:'Invalid contact or fields at data row '+(i+1)+'. Nothing imported.'};try{data.push({...d.data,followup:followup(d.data.due)})}catch{return {ok:false as const,message:'Invalid follow-up date at data row '+(i+1)+'. Nothing imported.'}}}
-
+ const file=form.get('csv');
+ if(!(file instanceof File))return {ok:false as const,issue:'format' as const,message:'Choose a CSV file to upload.'};
+ const fileCheck=checkLeadFile(file.name,file.size);if(!fileCheck.ok)return fileCheck;
+ const parsed=inspectLeadCsv(await file.text());if(!parsed.ok)return parsed;
+ const {header,rows}=parsed;
+ const data=[];for(let i=0;i<rows.length;i++){
+ const raw={name:'',email:'',phone:'',course:'',qualification:'',source:'manual',priority:'normal',due:'',note:'',...Object.fromEntries(header.map((h,j)=>[h,rows[i][j]]))};
+ const d=details.safeParse(raw);
+ if(!d.success){const labels:Record<string,string>={name:'name',email:'email address',phone:'phone number',course:'course code',qualification:'qualification',source:'lead source',priority:'priority',due:'follow-up date',note:'note'};const fields=[...new Set(d.error.issues.map(x=>labels[String(x.path[0])]||'lead details'))];return {ok:false as const,issue:'data' as const,message:'Lead record '+(i+1)+': check '+fields.join(', ')+'.'}}
+ if(!d.data.email&&!d.data.phone)return {ok:false as const,issue:'data' as const,message:'Lead record '+(i+1)+' needs an email address or phone number.'};
+ if(!['manual','whatsapp','phone','referral','social_media','other'].includes(d.data.source))return {ok:false as const,issue:'data' as const,message:'Lead record '+(i+1)+' needs an accepted lead source.'};
+ try{data.push({...d.data,followup:followup(d.data.due)})}catch{return {ok:false as const,issue:'data' as const,message:'Lead record '+(i+1)+' has an invalid follow-up date.'}}
+ }
  return {ok:true as const,data};
 }
 export async function previewLeadCsv(form:FormData){
- const u=await admin();if(!u)return {ok:false as const,message:'Access denied.'};
+ const u=await admin();if(!u)return {ok:false as const,issue:undefined,message:'Your admin session has expired or access is unavailable. Sign in and try again.'};
  const parsed=await readLeadCsv(form);if(!parsed.ok)return parsed;
  return {ok:true as const,count:parsed.data.length,rows:parsed.data.slice(0,5).map(x=>({name:x.name,contact:x.email||x.phone,course:courses.find(c=>c.slug===x.course)?.title||'General enquiry'}))};
 }
-export async function importLeadCsv(form:FormData):Promise<Result>{
+export async function importLeadCsv(form:FormData):Promise<Result & {issue?:LeadImportIssue}>{
  const u=await admin();if(!u)return {ok:false,message:'Access denied.'};
  const parsed=await readLeadCsv(form);if(!parsed.ok)return parsed;const data=parsed.data;
  try{const r=await db({...u,role:'admin'})`SELECT siliquanta.import_manual_leads(${JSON.stringify(data)}::jsonb,${u.id}) AS inserted`;const inserted=Number(r[0]?.inserted||0);refreshCrm();return {ok:true,message:inserted+' imported; '+(data.length-inserted)+' duplicate contacts skipped.'}}catch{return {ok:false,message:'Import failed. The database transaction was rolled back.'}}
