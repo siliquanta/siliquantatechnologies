@@ -1,0 +1,6 @@
+# Lead detail design review (Human-First UI/UX v3)
+User: administrator reviewing/editing a lead. Main job: update contact and admission/follow-up in one dialog. The first five seconds should reveal the lead name, contact actions, editable groups and Save changes. Secondary history, enquiry metadata and archive/restore remain accessible without competing with editing.
+
+Acceptance: fill available modal width, aligned two-column groups on desktop, one column on small screens, no accidental horizontal scrolling, persistent header/footer, date-only UI, non-resizable note, one close action, meaningful state and error feedback, save lock and unsaved-change warning. Existing permission-checked server actions and concurrency token are retained. Newly chosen date is stored as end of IST day (23:59); unchanged date retains existing time. Existing notification retry is corrected to use the notification record ID. Stable CRM row key preserves editor feedback after updates when the row remains in the list.
+
+Test fixture uses synthetic values and an explicitly loopback-only save simulation; no real lead or email is created. Browser tests exercise responsive views and simulated save success/error. Real authenticated save, archive/restore, email retry, accessibility audit and visual review of the actual portal remain required for release sign-off.
