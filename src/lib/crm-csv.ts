@@ -33,3 +33,10 @@ export function inspectLeadCsv(input:string){
  if(uneven>=0)return fail('format','Lead record '+(uneven+1)+' has a different number of cells from the header. Check the column alignment.');
  return {ok:true as const,header,rows};
 }
+
+/** Import completion is a transaction outcome, not proof that any rows were created. */
+export type LeadImportSummary={total:number;imported:number;duplicates:number;outcome:'all-imported'|'partial'|'all-duplicates'};
+export function summarizeLeadImport(total:number,imported:number):LeadImportSummary{
+ if(!Number.isSafeInteger(total)||total<1||total>100||!Number.isSafeInteger(imported)||imported<0||imported>total)throw new Error('Invalid import counts');
+ return {total,imported,duplicates:total-imported,outcome:imported===0?'all-duplicates':imported===total?'all-imported':'partial'};
+}

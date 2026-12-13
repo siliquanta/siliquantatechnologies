@@ -1,7 +1,7 @@
 'use server';import {admin} from '../../../lib/admin';import {db} from '../../../lib/db';import {z} from 'zod';import {recordId,type Result} from '../../../lib/lms-shared';import {revalidatePath} from 'next/cache';
 export async function saveFollowUp(form:FormData):Promise<Result>{const u=await admin();if(!u)return {ok:false,message:'Access denied.'};const d=z.object({id:recordId,due:z.union([z.literal(''),z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/)]),priority:z.enum(['low','normal','high']),note:z.string().trim().max(2000)}).safeParse(Object.fromEntries(form));if(!d.success)return {ok:false,message:'Check follow-up details.'};const x=d.data,date=x.due?new Date(x.due+'+05:30'):null;if(date&&!Number.isFinite(+date))return {ok:false,message:'Invalid date.'};try{const r=await db({...u,role:'admin'})`WITH changed AS (UPDATE siliquanta.leads SET follow_up_at=${date?.toISOString()||null}::timestamptz,priority=${x.priority},updated_at=now() WHERE id=${x.id}::bigint RETURNING id),note AS (INSERT INTO siliquanta.lead_notes(lead_id,actor,body) SELECT id,${u.id},${x.note} FROM changed WHERE ${x.note}<>'' RETURNING id) INSERT INTO siliquanta.audit(actor,action,target) SELECT ${u.id},'lead.followup.updated',id::text FROM changed RETURNING target`;if(!r.length)return {ok:false,message:'Lead not found.'};revalidatePath('/admin/enquiries');revalidatePath('/admin');return {ok:true,message:'Follow-up saved.'}}catch{return {ok:false,message:'Unable to save follow-up.'}}}
 import courses from '../../../data/courses.json';
-import {checkLeadFile,inspectLeadCsv,type LeadImportIssue} from '../../../lib/crm-csv';
+import {checkLeadFile,inspectLeadCsv,summarizeLeadImport,type LeadImportSummary,type LeadImportIssue} from '../../../lib/crm-csv';
 const stages=['new','contacted','counselling','interested','payment_pending','admission_confirmed','enrolled','deferred','not_interested','lost','closed'] as const;
 const sources=['website','brochure','webinar','demo','manual','whatsapp','phone','referral','social_media','other'] as const;
 const details=z.object({name:z.string().trim().min(2).max(100),email:z.union([z.literal(''),z.string().trim().toLowerCase().email().max(254)]),phone:z.string().trim().regex(/^$|^\+?[0-9]{7,15}$/),course:z.string().refine(v=>!v||courses.some(c=>c.slug===v)),qualification:z.string().trim().max(200),source:z.enum(sources),priority:z.enum(['low','normal','high']),due:z.string().regex(/^$|^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/),note:z.string().trim().max(2000)});
@@ -40,10 +40,10 @@ export async function previewLeadCsv(form:FormData){
  const parsed=await readLeadCsv(form);if(!parsed.ok)return parsed;
  return {ok:true as const,count:parsed.data.length,rows:parsed.data.slice(0,5).map(x=>({name:x.name,contact:x.email||x.phone,course:courses.find(c=>c.slug===x.course)?.title||'General enquiry'}))};
 }
-export async function importLeadCsv(form:FormData):Promise<Result & {issue?:LeadImportIssue}>{
+export async function importLeadCsv(form:FormData):Promise<({ok:true;message:string;summary:LeadImportSummary})|({ok:false;message:string;issue?:LeadImportIssue})>{
  const u=await admin();if(!u)return {ok:false,message:'Access denied.'};
  const parsed=await readLeadCsv(form);if(!parsed.ok)return parsed;const data=parsed.data;
- try{const r=await db({...u,role:'admin'})`SELECT siliquanta.import_manual_leads(${JSON.stringify(data)}::jsonb,${u.id}) AS inserted`;const inserted=Number(r[0]?.inserted||0);refreshCrm();return {ok:true,message:inserted+' imported; '+(data.length-inserted)+' duplicate contacts skipped.'}}catch{return {ok:false,message:'Import failed. The database transaction was rolled back.'}}
+ try{const r=await db({...u,role:'admin'})`SELECT siliquanta.import_manual_leads(${JSON.stringify(data)}::jsonb,${u.id}) AS inserted`;const summary=summarizeLeadImport(data.length,Number(r[0]?.inserted));if(summary.imported>0)refreshCrm();return {ok:true,summary,message:summary.imported+' imported; '+summary.duplicates+' duplicate contacts skipped.'}}catch{return {ok:false,message:'Import failed. The database transaction was rolled back.'}}
 }
 
 export async function bulkLeadUpdate(form:FormData):Promise<Result>{

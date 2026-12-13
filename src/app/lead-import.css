@@ -20,3 +20,20 @@
 .sq-portal .sq-import-no-records{font-size:11px}
 .sq-portal .sq-import-footer>p:empty{display:none}
 @media(max-width:600px){.sq-portal .sq-import-template button{margin-left:0;white-space:normal}.sq-portal .sq-import-template-primary{width:100%}.sq-portal .sq-import-footer .button{white-space:normal}.sq-portal .sq-import-recovery-guide{padding:11px}}
+
+/* A completed request is not necessarily a successful import. */
+.sq-portal .sq-import-result{display:grid;justify-items:center;gap:12px;padding:18px 0 5px;text-align:center;color:var(--sq-ink)}
+.sq-portal .sq-import-result-icon{display:grid;place-items:center;width:62px;height:62px;border-radius:50%;background:var(--sq-green-bg);color:var(--sq-green)}
+.sq-portal .sq-import-result.all-duplicates .sq-import-result-icon{background:var(--sq-rose-bg);color:var(--sq-rose)}
+.sq-portal .sq-import-result h3{font-size:23px;line-height:1.3;letter-spacing:-.025em;font-weight:700}
+.sq-portal .sq-import-result .sq-import-result-description{font-size:15px;line-height:1.5;max-width:460px;color:var(--sq-ink)}
+.sq-portal .sq-import-result-counts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;max-width:460px;border:1px solid var(--sq-border);border-radius:12px;background:var(--sq-raised);margin:6px 0 0}
+.sq-portal .sq-import-result-counts>div{display:grid;justify-items:center;gap:5px;padding:17px 10px;min-width:0}
+.sq-portal .sq-import-result-counts>div+div{border-left:1px solid var(--sq-border)}
+.sq-portal .sq-import-result-counts strong{font-size:36px;line-height:1.15;font-weight:700;font-variant-numeric:tabular-nums;color:var(--sq-muted)}
+.sq-portal .sq-import-result-counts span{font-size:14px;font-weight:500;line-height:1.4;color:var(--sq-ink)}
+.sq-portal .sq-import-result-counts .sq-import-positive{color:var(--sq-green)}
+.sq-portal .sq-import-result-counts .sq-import-duplicate{color:var(--sq-rose)}
+.sq-portal .sq-import-result .sq-import-total{font-size:14px;color:var(--sq-ink)}
+.sq-portal .sq-import-result .sq-import-result-note{font-size:13px;color:var(--sq-muted)}
+@media(max-width:420px){.sq-portal .sq-import-result h3{font-size:20px}.sq-portal .sq-import-result-counts strong{font-size:30px}.sq-portal .sq-import-result-counts span{font-size:13px}}
