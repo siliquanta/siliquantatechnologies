@@ -1,11 +1,14 @@
 name: PR validation
 on:
+  push:
+    branches: [main]
+  workflow_dispatch:
   pull_request:
     types: [opened, reopened, synchronize, ready_for_review, labeled]
 permissions:
   contents: read
 concurrency:
-  group: pr-validation-${{ github.event.pull_request.number }}
+  group: pr-validation-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 jobs:
   build:
