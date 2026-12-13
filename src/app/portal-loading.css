@@ -8,3 +8,5 @@
 @keyframes portal-pulse{to{opacity:.45}}@keyframes portal-spin{to{transform:rotate(360deg)}}
 @media(max-width:600px){.portal-loading-grid{grid-template-columns:1fr 1fr}}
 @media(prefers-reduced-motion:reduce){.portal-loading-heading,.portal-loading-grid>div,.portal-loading-body,.portal-link-pending{animation:none}}
+
+.sq-portal .portal-list-skeleton{border:1px solid var(--sq-border);border-radius:14px;padding:18px;display:grid;gap:14px;background:var(--sq-surface)}.sq-portal .portal-list-skeleton>div{height:38px;border-bottom:1px solid var(--sq-border);display:grid;grid-template-columns:2fr 1fr 1fr;gap:16px;align-items:center}.sq-portal .portal-list-skeleton span{height:12px;border-radius:5px;background:var(--sq-border);animation:portal-pulse 1.4s ease-in-out infinite alternate}.sq-portal .portal-loading-heading,.sq-portal .portal-loading-grid>div,.sq-portal .portal-loading-body{background:var(--sq-border)}@media(prefers-reduced-motion:reduce){.sq-portal .portal-list-skeleton span{animation:none}}
