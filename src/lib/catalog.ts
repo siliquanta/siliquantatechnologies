@@ -18,7 +18,8 @@ export const contentDefaults={heroTitle:'Turn logic into design.',heroDescriptio
 async function loadContent(){if(!process.env.DATABASE_URL)return contentDefaults;const sql=db();const rows=await sql`SELECT key,value FROM siliquanta.site_content`;return {...contentDefaults,...Object.fromEntries(rows.filter(r=>Object.hasOwn(contentDefaults,r.key)).map(r=>[r.key,r.value]))} as typeof contentDefaults}
 
 // Public non-personal catalog data only; admin writes invalidate this tag.
-export const getAllCourses = cache(unstable_cache(loadCourses, ['public-courses-v2'], catalogPolicy));
+const localFixtureMode=process.env.LOCAL_DB_TEST==='1'&&!process.env.VERCEL&&!!process.env.DATABASE_URL&&['127.0.0.1','localhost','::1'].includes(new URL(process.env.DATABASE_URL).hostname);
+export const getAllCourses = cache(localFixtureMode?loadCourses:unstable_cache(loadCourses, ['public-courses-v2'], catalogPolicy));
 export const getCourses=cache(async()=>(await getAllCourses()).filter(c=>!c.archived));
 export const getContent = cache(unstable_cache(loadContent, ['public-site-copy-v1'], catalogPolicy));
 // Upcoming dates stay fresh across day boundaries and never cache form or user data.
