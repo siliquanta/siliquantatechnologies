@@ -3,10 +3,10 @@ import {z} from 'zod';
 import {admin} from '../../../lib/admin';
 import {db} from '../../../lib/db';
 import {revalidatePath} from 'next/cache';
-import courses from '../../../data/courses.json';
+import {isActiveCourse} from '../../../lib/catalog';
 import {recordId,type Result} from '../../../lib/lms-shared';
 import {tryPortalInvitation} from '../../../lib/portal-invitations';
-const course=z.string().refine(s=>courses.some(c=>c.slug===s));
+const course=z.string().max(100).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 const lifecycle=z.enum(['draft','upcoming','admissions_open','ongoing','on_hold','completed','cancelled','archived']);
 const date=z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(s=>{const d=new Date(s+'T00:00:00Z');return Number.isFinite(+d)&&d.toISOString().slice(0,10)===s});
 const scope={batch:recordId,course};
@@ -15,7 +15,7 @@ export async function createBusinessBatch(form:FormData):Promise<Result>{
  const actor=await admin();if(!actor)return {ok:false,message:'Access denied.'};
  const d=z.object({course,title:z.string().trim().min(3).max(150),starts:date,ends:z.union([date,z.literal('')]),capacity:z.union([z.literal(''),z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().min(1).max(10000))]),schedule:z.string().trim().max(300),description:z.string().trim().max(2000),lifecycle}).safeParse(Object.fromEntries(form));
  if(!d.success||d.data.ends&&d.data.ends<d.data.starts)return {ok:false,message:'Check the batch name, dates, capacity and schedule.'};
- const x=d.data;try{await db({...actor,role:'admin'})`WITH b AS (INSERT INTO siliquanta.batches(course_slug,title,starts_on,ends_on,capacity,schedule,description,lifecycle,published) VALUES(${x.course},${x.title},${x.starts}::date,${x.ends||null}::date,${x.capacity||null},${x.schedule},${x.description},${x.lifecycle},false) RETURNING id) INSERT INTO siliquanta.audit(actor,action,target,actor_name,actor_email,actor_role) SELECT ${actor.id},'batch.created',id::text,${actor.name},${actor.email},'admin' FROM b`;refresh();return {ok:true,message:'Batch created. Website visibility remains private until published.'}}catch{return {ok:false,message:'Unable to create the batch.'}}
+ const x=d.data;try{if(!await isActiveCourse(x.course))return {ok:false,message:'Choose an available course.'};await db({...actor,role:'admin'})`WITH b AS (INSERT INTO siliquanta.batches(course_slug,title,starts_on,ends_on,capacity,schedule,description,lifecycle,published) VALUES(${x.course},${x.title},${x.starts}::date,${x.ends||null}::date,${x.capacity||null},${x.schedule},${x.description},${x.lifecycle},false) RETURNING id) INSERT INTO siliquanta.audit(actor,action,target,actor_name,actor_email,actor_role) SELECT ${actor.id},'batch.created',id::text,${actor.name},${actor.email},'admin' FROM b`;refresh();return {ok:true,message:'Batch created. Website visibility remains private until published.'}}catch{return {ok:false,message:'Unable to create the batch.'}}
 }
 export async function updateBatchLifecycle(form:FormData):Promise<Result>{
  const actor=await admin();if(!actor)return {ok:false,message:'Access denied.'};const d=z.object({...scope,lifecycle,expected:lifecycle}).safeParse(Object.fromEntries(form));if(!d.success)return {ok:false,message:'Invalid lifecycle.'};const x=d.data;
