@@ -26,16 +26,7 @@ export function readPortalList(params:ListParams,columns:ListColumn[],defaultSor
  CASE WHEN ${numeric} AND ${options.direction}='desc' AND (to_jsonb(b)->>(${options.sort}::text)) ~ '^-?[0-9]+(\\.[0-9]+)?$' THEN (to_jsonb(b)->>(${options.sort}::text))::numeric END DESC NULLS LAST,
  CASE WHEN NOT ${numeric} AND ${options.direction}='asc' THEN lower(to_jsonb(b)->>(${options.sort}::text)) END ASC NULLS LAST,
  CASE WHEN NOT ${numeric} AND ${options.direction}='desc' THEN lower(to_jsonb(b)->>(${options.sort}::text)) END DESC NULLS LAST,
- CASE WHEN (to_jsonb(b)->>'id') ~ '^[0-9]+ FROM list_filtered b
- ), list_slice AS (
- SELECT * FROM list_ranked ORDER BY _list_rank LIMIT ${options.size}
- OFFSET (SELECT (least(${options.page},greatest(1,ceil(total::numeric/${options.size})::int))-1)*${options.size} FROM list_stats)
- )
- SELECT total,coalesce((SELECT jsonb_agg(to_jsonb(r)-'_list_rank' ORDER BY r._list_rank) FROM list_slice r),'[]'::jsonb) AS records FROM list_stats`;
- const total=Number(result[0]?.total||0),page=Math.min(options.page,listPageCount(total,options.size));
- return {rows:result[0]?.records||[],state:{...options,page,total,params:Object.fromEntries(Object.entries(params).filter(([k,v])=>typeof v==='string'))}};
- };
-}
+ CASE WHEN (to_jsonb(b)->>'id') ~ '^[0-9]+$'
  THEN (to_jsonb(b)->>'id')::numeric END DESC NULLS LAST,to_jsonb(b)->>'id') AS _list_rank FROM list_filtered b
  ), list_slice AS (
  SELECT * FROM list_ranked ORDER BY _list_rank LIMIT ${options.size}
