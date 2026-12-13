@@ -7,8 +7,8 @@ type Crumb={label:string;href?:string};
 const routes:Record<string,string>={'/admin/enquiries':'Lead CRM','/admin/events':'Webinars & demos','/admin/blogs':'Blogs','/admin/activity':'Global audit history','/admin/notifications':'Notifications','/admin/finance':'Fees & payments'};
 const academic:Record<string,string>={curriculum:'Curriculum',reports:'Academic reports',assignments:'Assignments',assessments:'Assessments',communication:'Attendance & communication',student:'Student record',delivery:'Learning resources'};
 const category:Record<string,string>={classes:'Live classes',materials:'Study materials',labs:'Practical labs',recordings:'Recordings'};
-export default function AdminBreadcrumb(){
- const path=usePathname(),q=useSearchParams(),course=q.get('course')||'',batch=q.get('batch')||'',student=q.get('student')||'',lead=q.get('lead')||'',learning=path.startsWith('/admin/learning');
+export default function AdminBreadcrumb({pendingHref=''}:{pendingHref?:string}={}){
+ const actualPath=usePathname(),actualQuery=useSearchParams(),path=pendingHref?pendingHref.split('?')[0]:actualPath,q=pendingHref?new URLSearchParams(pendingHref.split('?')[1]||''):actualQuery,course=q.get('course')||'',batch=q.get('batch')||'',student=q.get('student')||'',lead=q.get('lead')||'',learning=path.startsWith('/admin/learning');
  const key=learning&&course?new URLSearchParams({course,batch,student}).toString():'';
  const [labels,setLabels]=useState<{key:string;course?:string;batch?:string;student?:string}>({key:''});
  useEffect(()=>{if(!key)return;const c=new AbortController();fetch('/api/admin/breadcrumb?'+key,{signal:c.signal,cache:'no-store'}).then(r=>r.ok?r.json():null).then(r=>{if(r&&!c.signal.aborted)setLabels({key,...r})}).catch(()=>{});return()=>c.abort()},[key]);
