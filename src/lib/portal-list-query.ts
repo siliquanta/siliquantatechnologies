@@ -22,10 +22,10 @@ export function readPortalList(params:ListParams,columns:ListColumn[],defaultSor
  ), list_stats AS (SELECT count(*)::int AS total FROM list_filtered),
  list_ranked AS (
  SELECT b.*,row_number() OVER (ORDER BY
- CASE WHEN ${numeric} AND ${options.direction}='asc' AND (to_jsonb(b)->>${options.sort}) ~ '^-?[0-9]+(\\.[0-9]+)?$' THEN (to_jsonb(b)->>${options.sort})::numeric END ASC NULLS LAST,
- CASE WHEN ${numeric} AND ${options.direction}='desc' AND (to_jsonb(b)->>${options.sort}) ~ '^-?[0-9]+(\\.[0-9]+)?$' THEN (to_jsonb(b)->>${options.sort})::numeric END DESC NULLS LAST,
- CASE WHEN NOT ${numeric} AND ${options.direction}='asc' THEN lower(to_jsonb(b)->>${options.sort}) END ASC NULLS LAST,
- CASE WHEN NOT ${numeric} AND ${options.direction}='desc' THEN lower(to_jsonb(b)->>${options.sort}) END DESC NULLS LAST,
+ CASE WHEN ${numeric} AND ${options.direction}='asc' AND (to_jsonb(b)->>(${options.sort}::text)) ~ '^-?[0-9]+(\\.[0-9]+)?$' THEN (to_jsonb(b)->>(${options.sort}::text))::numeric END ASC NULLS LAST,
+ CASE WHEN ${numeric} AND ${options.direction}='desc' AND (to_jsonb(b)->>(${options.sort}::text)) ~ '^-?[0-9]+(\\.[0-9]+)?$' THEN (to_jsonb(b)->>(${options.sort}::text))::numeric END DESC NULLS LAST,
+ CASE WHEN NOT ${numeric} AND ${options.direction}='asc' THEN lower(to_jsonb(b)->>(${options.sort}::text)) END ASC NULLS LAST,
+ CASE WHEN NOT ${numeric} AND ${options.direction}='desc' THEN lower(to_jsonb(b)->>(${options.sort}::text)) END DESC NULLS LAST,
  to_jsonb(b)->>'id') AS _list_rank FROM list_filtered b
  ), list_slice AS (
  SELECT * FROM list_ranked ORDER BY _list_rank LIMIT ${options.size}

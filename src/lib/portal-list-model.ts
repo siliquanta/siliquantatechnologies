@@ -15,4 +15,4 @@ export type ListOptions=ReturnType<typeof getListOptions>;
 export type ListState=ListOptions&{total:number;params:ListParams};
 export function listPageCount(total:number,size:number){return Math.max(1,Math.ceil(total/size))}
 export function listRange(total:number,page:number,size:number){return {start:total?(page-1)*size+1:0,end:Math.min(total,page*size)}}
-export function listFilters(columns:ListColumn[],extra:ListFilter[]=[]):ListFilter[]{return [...extra,...columns.filter(c=>!c.action&&!c.filterParam).map(c=>({key:'lf_'+c.key,label:c.label,placeholder:c.label}))]}
+export function listFilters(columns:ListColumn[],extra:ListFilter[]=[]):ListFilter[]{return [...extra,...columns.filter(c=>!c.action&&!c.filterParam&&!extra.some(f=>f.key==='lf_'+c.key)).map(c=>({key:'lf_'+c.key,label:c.label,placeholder:c.label}))]}
