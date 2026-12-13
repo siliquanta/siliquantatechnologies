@@ -23,3 +23,6 @@ body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,
 /* Unaltered horizontal official logo, confined to the existing public brand slot. */
 .sq-official-brand{width:174px;flex:0 0 174px}.sq-official-brand img{display:block;width:174px;height:44px;aspect-ratio:auto;object-fit:contain;border-radius:0;background:transparent;object-position:left center}
 @media(max-width:720px){.sq-official-brand{width:150px;flex-basis:150px}.sq-official-brand img{width:150px;height:44px}}
+
+/* Staff access stays discreet in the public footer; actual authorization is enforced by the portal. */
+.footer .footer-legal-actions{display:flex;align-items:center;gap:18px;flex-wrap:wrap}.footer .footer-admin-link{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:8px 13px;border:1px solid #ffffff42;border-radius:9px;color:#e8f5ff;font-size:13px;font-weight:650;background:#ffffff09;white-space:nowrap;transition:background .16s,border-color .16s}.footer .footer-admin-link:hover{background:#ffffff18;border-color:#9edbe9}.footer .footer-admin-link:focus-visible{outline:2px solid #9edbe9}@media(max-width:600px){.footer .legal{align-items:flex-start;flex-direction:column;gap:12px}.footer .footer-legal-actions{gap:12px}}

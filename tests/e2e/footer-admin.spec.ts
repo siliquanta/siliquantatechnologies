@@ -1,0 +1,2 @@
+import {test,expect} from '@playwright/test';
+test('public footer provides staff portal access on desktop and compact mobile',async({page})=>{for(const width of [320,768,1440]){await page.setViewportSize({width,height:900});await page.goto('/contact');const link=page.locator('footer').getByRole('link',{name:'Admin Portal'});await expect(link).toHaveAttribute('href','/admin');await link.scrollIntoViewIfNeeded();await expect(link).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(1)}});

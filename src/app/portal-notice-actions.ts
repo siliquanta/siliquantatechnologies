@@ -14,3 +14,11 @@ export async function retryNoticeEmail(form:FormData):Promise<Result>{
  let state:string;try{state=await deliverNoticeEmail(d.data)}catch{state='failed'}
  await db(a)`INSERT INTO siliquanta.audit(actor,action,target) VALUES(${a.id},${'notification.delivery.'+state},${d.data})`;revalidatePath('/admin/notifications');return state==='sent'?{ok:true,message:'Email accepted by provider.'}:{ok:false,message:'Email not sent: '+state.replaceAll('_',' ')};
 }
+
+export async function markNoticesRead(form:FormData):Promise<Result>{
+ const d=z.object({ids:z.array(recordId).min(1).max(100),role:z.enum(['admin','student','trainer'])}).safeParse({ids:[...new Set(form.getAll('ids'))],role:form.get('role')});
+ if(!d.success)return {ok:false,message:'Invalid notification selection.'};
+ const a=await noticeActor(d.data.role);if(!a)return {ok:false,message:'Access denied.'};
+ const rows=await db(a)`INSERT INTO siliquanta.portal_notification_reads(notification_id,actor,role) SELECT n.id,${a.id},${a.role} FROM siliquanta.portal_notifications n WHERE n.id=ANY(${d.data.ids}::bigint[]) AND siliquanta.notice_allowed(n.id,${a.id},${a.email.toLowerCase()},${a.role}) ON CONFLICT DO NOTHING RETURNING notification_id`;
+ revalidatePath('/'+a.role);revalidatePath('/'+a.role+'/notifications');return {ok:true,message:rows.length+' notifications marked read.'};
+}
