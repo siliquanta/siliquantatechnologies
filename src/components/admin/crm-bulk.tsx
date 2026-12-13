@@ -1,6 +1,6 @@
 'use client';
-import {useEffect,useRef,useState} from 'react';import {useRouter} from 'next/navigation';import PortalDialog from '../lms/portal-dialog';import SaveForm from '../lms/save-form';import {importLeadCsv,bulkLeadUpdate} from '../../app/admin/enquiries/crm-actions';import {csvText} from '../../lib/crm-csv';
-export function ImportLeads(){return <PortalDialog icon="upload" label="Import CSV" title="Import manual leads" description="Import up to 100 leads. All rows are validated first, and duplicate contacts are skipped."><p className="business-help">Required: name and email or phone. Optional: course (slug), qualification, source, priority, due (IST YYYY-MM-DDTHH:mm) and note.</p><button type="button" className="aw-secondary" onClick={()=>{const blob=new Blob([csvText([['name','email','phone','course','qualification','source','priority','due','note']])],{type:'text/csv'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='siliquanta-lead-template.csv';a.click();URL.revokeObjectURL(url)}}>Download CSV template</button><SaveForm action={importLeadCsv} label="Validate and import"><label>CSV file<input type="file" accept=".csv,text/csv" name="csv" required/></label></SaveForm></PortalDialog>}
+import {useEffect,useRef,useState} from 'react';import {useRouter} from 'next/navigation';import {bulkLeadUpdate} from '../../app/admin/enquiries/crm-actions';
+export {default as ImportLeads} from './lead-import-dialog';
 export function BulkLeads({archive}:{archive:boolean}){
  const [busy,setBusy]=useState(false),[message,setMessage]=useState(''),[selected,setSelected]=useState(0);const lock=useRef(false),router=useRouter();
  useEffect(()=>{
