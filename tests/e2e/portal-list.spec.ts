@@ -1,0 +1,13 @@
+import {test,expect} from '@playwright/test';
+test('shared list has synchronized paging, numeric sorting, independent filters and columns, visible actions and responsive themes',async({page})=>{
+ await page.setViewportSize({width:1440,height:900});await page.goto('/qa-list-preview');
+ const top=page.getByLabel('Top pagination',{exact:true}),bottom=page.getByLabel('Bottom pagination',{exact:true});
+ await expect(top).toContainText('1–10 of 27');await expect(bottom).toContainText('1–10 of 27');
+ await bottom.getByRole('button',{name:'Next',exact:true}).click();await expect(top).toContainText('11–20 of 27');await top.getByRole('button',{name:'Next',exact:true}).click();await expect(bottom).toContainText('21–27 of 27');await expect(bottom.getByRole('button',{name:'Next',exact:true})).toBeDisabled();
+ await page.getByLabel('Top page size').selectOption('25');await expect(bottom).toContainText('1–25 of 27');await expect(page.getByLabel('Bottom page size')).toHaveValue('25');
+ await page.getByLabel('Sort records').selectOption('amount:desc');await expect(page.locator('.sq-list-table tbody tr').first()).toContainText('Student 27');
+ await page.getByRole('button',{name:/Manage Columns/}).click();let modal=page.getByRole('dialog');await modal.getByLabel('Course',{exact:true}).uncheck();await modal.getByRole('button',{name:'Save',exact:true}).click();await expect(page.getByRole('columnheader',{name:/Course/})).toHaveCount(0);
+ await page.getByRole('button',{name:/Manage Filters/}).click();modal=page.getByRole('dialog');await expect(modal.getByLabel('Course',{exact:true})).toBeChecked();await modal.getByLabel('City',{exact:true}).check();await modal.getByRole('button',{name:'Save',exact:true}).click();await page.getByLabel('Course',{exact:true}).fill('Physical Design');await page.getByRole('button',{name:'Apply',exact:true}).click();await expect(top).toContainText('1–14 of 14');await expect(page.getByRole('columnheader',{name:/Course/})).toHaveCount(0);
+ await page.getByRole('button',{name:/Actions for Student/}).first().click();await expect(page.getByRole('link',{name:'View record'})).toBeVisible();await page.keyboard.press('Escape');await expect(page.getByRole('link',{name:'View record'})).toHaveCount(0);
+ for(const theme of ['light','dark'])for(const width of [320,390,768,1440]){await page.setViewportSize({width,height:900});await page.goto('/qa-list-preview?theme='+theme);await expect(page.locator('.sq-list-table')).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(1);await page.screenshot({path:'test-results/shared-list-'+theme+'-'+width+'.png',fullPage:true})}
+});

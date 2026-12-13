@@ -1,0 +1,9 @@
+'use client';
+import {useId,useRef,type ReactNode} from 'react';
+import {CircleHelp} from 'lucide-react';
+/** Shared list heading. The two help entry points open the same read-only standard popup. */
+export default function ListPageHeading({title,count,description,children,help}:{title:string;count:number;description:string;children?:ReactNode;help?:ReactNode}){
+ const dialog=useRef<HTMLDialogElement>(null),trigger=useRef<HTMLElement|null>(null),heading=useId();
+ const open=(e:React.MouseEvent<HTMLButtonElement>)=>{trigger.current=e.currentTarget;dialog.current?.showModal()};
+ return <div className="aw-heading sq-list-page-heading"><div><h1>{title}</h1><p className="sq-list-heading-count">{count} {count===1?'record':'records'}</p><p>{description} <button type="button" className="sq-list-know" onClick={open}>Know more</button></p></div><div className="sq-list-heading-actions">{children}<button className="sq-list-outline" type="button" onClick={open}><CircleHelp size={15}/> Help</button></div><dialog ref={dialog} className="business-dialog sq-list-picker" aria-labelledby={heading} onClose={()=>trigger.current?.focus()}><div className="business-dialog-head"><div><h2 id={heading}>{title} · Help</h2><p>{description}</p></div></div><div className="sq-list-help-copy">{help}<p>Use the filters to narrow the records. Manage Filters lets you show additional filters; Manage Columns independently changes the visible columns.</p><p>Choose a sorting option or select a column heading. Page size and Previous / Next work at both ends of the list.</p><p>Where available, open the three-dot Actions menu to work with a record.</p></div><div className="sq-list-picker-footer"><button type="button" className="button small" onClick={()=>dialog.current?.close()}>Close</button></div></dialog></div>
+}
