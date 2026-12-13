@@ -1,4 +1,4 @@
-'use server';import {z} from 'zod';import {admin} from '../../../lib/admin';import {db} from '../../../lib/db';import {revalidatePath,revalidateTag} from 'next/cache';import courses from '../../../data/courses.json';import {contentDefaults,getCourses,getAllCourses,isActiveCourse} from '../../../lib/catalog';
+'use server';import {z} from 'zod';import {admin} from '../../../lib/admin';import {db} from '../../../lib/db';import {revalidatePath,revalidateTag} from 'next/cache';import {contentDefaults,getAllCourses,isActiveCourse} from '../../../lib/catalog';
 const slugSchema=z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(100);
 const courseSchema=z.object({title:z.string().trim().min(3).max(150),summary:z.string().trim().min(10).max(3000),duration:z.string().trim().max(100).nullable(),mode:z.literal('Online'),eligibility:z.string().max(3000).nullable(),modules:z.array(z.tuple([z.string().trim().min(1).max(200),z.string().trim().min(1).max(12000)])).min(1).max(40)});
 function refreshCatalog(){revalidateTag('public-catalog');revalidatePath('/','layout');revalidatePath('/sitemap.xml')}
