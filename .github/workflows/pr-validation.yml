@@ -59,7 +59,7 @@ jobs:
         env:
           LOCAL_DB_TEST: '1'
           DATABASE_URL: postgresql://qa:qa_local_only@127.0.0.1:5432/siliquanta_qa
-        run: node --test tests/lms-foundation.test.cjs tests/lms-enrollment-admin.test.cjs tests/lms-delivery.test.cjs tests/lms-assignments.test.cjs tests/lms-assessments.test.cjs tests/lms-communications.test.cjs tests/lms-completion.test.cjs tests/lms-release.test.cjs tests/lms-curriculum.test.cjs tests/marketing.test.cjs tests/lms-qa-fixes.test.cjs tests/audit-foundation.test.cjs tests/business-operations.test.cjs tests/phase-3.test.cjs tests/phase-5.test.cjs tests/release-additions.test.cjs tests/auth-audit.test.cjs
+        run: node --test tests/lms-foundation.test.cjs tests/lms-enrollment-admin.test.cjs tests/lms-delivery.test.cjs tests/lms-assignments.test.cjs tests/lms-assessments.test.cjs tests/lms-communications.test.cjs tests/lms-completion.test.cjs tests/lms-release.test.cjs tests/lms-curriculum.test.cjs tests/marketing.test.cjs tests/lms-qa-fixes.test.cjs tests/audit-foundation.test.cjs tests/business-operations.test.cjs tests/phase-3.test.cjs tests/phase-5.test.cjs tests/release-additions.test.cjs tests/auth-audit.test.cjs tests/portal-list-db.test.cjs
       - run: npx playwright install --with-deps chromium
       - name: Chromium integration and responsive tests
         env:
