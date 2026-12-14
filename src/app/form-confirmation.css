@@ -6,4 +6,6 @@
 .sq-portal .sq-content-preview{border-top:1px solid var(--sq-border);padding:14px 0;max-width:78ch}.sq-portal .sq-content-preview p,.sq-portal .sq-curriculum-preview p{font-size:14px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;margin:5px 0 0}.sq-portal .sq-curriculum-preview{padding-left:24px;display:grid;gap:16px}.sq-portal .sq-curriculum-preview li{padding:8px 0;border-bottom:1px solid var(--sq-border)}.sq-portal .sq-catalog-editor form{max-width:none;width:100%;min-width:0}
 
 .sq-portal .sq-content-section{margin-bottom:16px}.sq-portal .sq-content-section textarea{resize:none}.sq-portal .sq-content-preview small{font-size:12px;color:var(--sq-muted)}
+
+.sq-portal .aw-account,.sq-portal .st-user{flex-shrink:0}.sq-portal .aw-sidebar-foot a{color:inherit}.sq-portal .sq-breadcrumb{min-width:0;overflow-x:auto;white-space:nowrap;scrollbar-width:thin}.sq-portal .st-top-title,.sq-portal .aw-crumb{min-width:0}.sq-portal .st-user{gap:8px}
 @media(max-width:480px){.sq-portal dialog.sq-form-confirmation{padding:20px}.sq-portal .sq-confirmation-content button{width:100%}}

@@ -84,7 +84,7 @@ export default function GoldenPrecision(){
   const fontReady=()=>{if(alive)resize()};
   void document.fonts.ready.then(fontReady);copy?.addEventListener('animationend',fontReady);
   const visibility=()=>{if(document.hidden)pause();else request()};
-  const motion=()=>{pause();request()};
+  const motion=()=>{pause();if(reduced.matches&&engine){fit();engine.draw(12,false,true);elapsed=12;root.dataset.goldElapsed='12.000';}else request()};
   window.addEventListener('resize',resize,{passive:true});view?.addEventListener('resize',resize,{passive:true});portrait.addEventListener('change',resize);
   document.addEventListener('visibilitychange',visibility);reduced.addEventListener('change',motion);
   return ()=>{
