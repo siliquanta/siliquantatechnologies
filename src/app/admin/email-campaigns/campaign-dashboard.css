@@ -1,0 +1,6 @@
+.campaign-dashboard { display:grid; gap:1rem; }
+.campaign-dashboard-box { padding:clamp(.9rem,2vw,1.5rem); border:1px solid; border-color:color-mix(in srgb,currentColor 24%,transparent); border-radius:1rem; min-inline-size:0; }
+.campaign-dashboard-box :is(h2,p,dl) { margin:.2rem 0 .75rem; }
+.campaign-dashboard-grid { display:grid; gap:.75rem; grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr)); }
+.campaign-dashboard-grid > div { padding:.65rem .75rem; background:color-mix(in srgb,currentColor 7%,transparent); border-radius:.5rem; }
+.campaign-dashboard-grid dd { margin:.15rem 0 0; font-weight:650; overflow-wrap:anywhere; }
