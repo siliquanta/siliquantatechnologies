@@ -4,3 +4,9 @@
 .campaign-dashboard-grid { display:grid; gap:.75rem; grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr)); }
 .campaign-dashboard-grid > div { padding:.65rem .75rem; background:color-mix(in srgb,currentColor 7%,transparent); border-radius:.5rem; }
 .campaign-dashboard-grid dd { margin:.15rem 0 0; font-weight:650; overflow-wrap:anywhere; }
+.campaign-draft-form { display:grid; gap:.75rem; margin-block-end:1.25rem; }
+.campaign-draft-form label { display:grid; gap:.25rem; }
+.campaign-draft-form :is(input,textarea) { border:1px solid currentColor; border-radius:.45rem; background:transparent; color:inherit; padding:.5rem; font:inherit; max-width:100%; }
+.campaign-draft-form button { justify-self:start; border:1px solid currentColor; border-radius:.45rem; background:transparent; color:inherit; padding:.5rem 1rem; font:inherit; cursor:pointer; }
+.campaign-dashboard summary { cursor:pointer; overflow-wrap:anywhere; }
+.campaign-draft-message { white-space:pre-wrap; overflow-wrap:anywhere; }
