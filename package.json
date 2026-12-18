@@ -8,7 +8,9 @@
     "start": "next start",
     "test": "node --test tests/catalog.test.cjs",
     "test:e2e": "playwright test",
-    "test:campaign-delivery": "node --test tests/campaign-delivery.test.mjs"
+    "test:campaign-delivery": "node --test tests/campaign-delivery.test.mjs",
+    "test:campaign-queue": "node --test tests/campaign-queue.test.mjs",
+    "campaign:scheduler": "node scripts/run-campaign-scheduler.mjs"
   },
   "dependencies": {
     "@clerk/nextjs": "7.11.0",

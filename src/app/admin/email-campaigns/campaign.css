@@ -1,0 +1,15 @@
+.campaign-admin { display:grid; gap:1rem; }
+.campaign-admin .campaign-box { padding:clamp(.9rem,2vw,1.5rem); border:1px solid currentColor; border-color:color-mix(in srgb,currentColor 24%,transparent); border-radius:1rem; min-inline-size:0; }
+.campaign-admin :is(h2,h3,p,dl) { margin:.2rem 0 .75rem; }
+.campaign-admin :is(.campaign-settings,.campaign-stats,.campaign-forms) { display:grid; gap:.75rem; grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr)); }
+.campaign-admin :is(.campaign-settings,.campaign-stats) > div { padding:.65rem .75rem; background:color-mix(in srgb,currentColor 7%,transparent); border-radius:.5rem; }
+.campaign-admin dd { margin:.15rem 0 0; font-weight:650; overflow-wrap:anywhere; }
+.campaign-admin .campaign-form { display:grid; align-content:start; gap:.65rem; }
+.campaign-admin .campaign-form label { display:grid; gap:.25rem; }
+.campaign-admin .campaign-form .campaign-check { display:flex; align-items:flex-start; gap:.5rem; }
+.campaign-admin :is(input:not([type=checkbox]),textarea) { width:100%; max-width:100%; font:inherit; color:inherit; border-radius:.45rem; border:1px solid currentColor; background:transparent; padding:.5rem; }
+.campaign-admin button { justify-self:start; border:1px solid currentColor; padding:.5rem .85rem; border-radius:.5rem; background:transparent; color:inherit; font:inherit; font-weight:650; cursor:pointer; }
+.campaign-admin .campaign-run { border-top:1px solid color-mix(in srgb,currentColor 25%,transparent); padding-block:.9rem; overflow-wrap:anywhere; }
+.campaign-admin details { margin:.5rem 0; }
+.campaign-admin .campaign-message { white-space:pre-wrap; }
+.campaign-admin li { overflow-wrap:anywhere; }
