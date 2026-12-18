@@ -4,15 +4,19 @@ import { Pool } from 'pg';
 export const campaignQuota = 2400;
 let pool: Pool | undefined;
 
-function isolatedDb() {
-  const value = process.env.CAMPAIGN_DRAFT_DATABASE_URL;
+function draftDb() {
+  const admissionsValue = process.env.CAMPAIGN_ADMISSIONS_DRAFT_DATABASE_URL;
+  const value = admissionsValue ?? process.env.CAMPAIGN_DRAFT_DATABASE_URL;
   if (!value) return null;
   const url = new URL(value);
   const dbIdentity = (source: URL) => source.hostname.toLowerCase().replace(/-pooler(?=\.)/,'') + source.pathname;
+  const current=process.env.DATABASE_URL ? dbIdentity(new URL(process.env.DATABASE_URL)) : null;
+  const matchesAdmissions = current !== null && dbIdentity(url) === current;
+  const account = admissionsValue ? 'campaign_admissions_draft' : 'campaign_draft_login';
   if (!['postgresql:', 'postgres:'].includes(url.protocol) || !url.hostname.endsWith('.neon.tech') ||
-    url.search || url.hash || url.pathname !== '/neondb' || url.username !== 'campaign_draft_login' ||
-    !url.password || (process.env.DATABASE_URL && dbIdentity(url) === dbIdentity(new URL(process.env.DATABASE_URL)))) {
-    throw new Error('Invalid isolated campaign drafts database');
+    url.search || url.hash || url.pathname !== '/neondb' || url.username !== account ||
+    !url.password || (admissionsValue ? !matchesAdmissions : matchesAdmissions)) {
+    throw new Error('Invalid campaign draft database configuration');
   }
   pool ??= new Pool({ connectionString: url.href, ssl:{rejectUnauthorized:true}, max:2,
     idleTimeoutMillis:10000, connectionTimeoutMillis:5000, statement_timeout:7000 });
@@ -20,7 +24,7 @@ function isolatedDb() {
 }
 
 export async function readCampaignDashboard() {
-  const db = isolatedDb();
+  const db = draftDb();
   if (!db) return null;
   const aggregates = await db.query<{sent:number; pending:number; failed:number; unsubscribed:number; attempts:number}>(
     'SELECT sent,pending,failed,unsubscribed,attempts FROM campaign_mail.draft_dashboard_metrics');
@@ -34,7 +38,7 @@ export async function readCampaignDashboard() {
 export async function saveCampaignDraft(subject: string, body: string) {
   const s=subject.trim(), b=body.trim();
   if (!s || s.length>200 || /[\u0000-\u001f\u007f]/.test(s) || !b || Buffer.byteLength(b)>60000 || b.includes('\0')) return false;
-  const db = isolatedDb();
+  const db = draftDb();
   if (!db) return false;
   await db.query('INSERT INTO campaign_mail.campaigns(subject,body) VALUES ($1,$2)',[s,b]);
   return true;

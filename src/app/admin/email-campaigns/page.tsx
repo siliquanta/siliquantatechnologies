@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { PageHeading } from '../../../components/admin/ui';
 import { admin } from '../../../lib/admin';
@@ -21,6 +22,7 @@ export default async function EmailCampaignDashboard({searchParams}:{searchParam
 
   return <div className="campaign-dashboard">
     <PageHeading title="Email Campaign Manager" description="Save email drafts and review campaign totals. Sending and scheduling remain disabled." />
+    <p><Link href="/admin/email-campaigns/demo"><strong>Open the two-email test demo</strong></Link></p>
     <section className="campaign-dashboard-box" aria-labelledby="campaign-delivery-title">
       <h2 id="campaign-delivery-title">Delivery settings</h2>
       <dl className="campaign-dashboard-grid">
@@ -34,7 +36,7 @@ export default async function EmailCampaignDashboard({searchParams}:{searchParam
     </section>
     <section className="campaign-dashboard-box" aria-labelledby="campaign-activity-title">
       <h2 id="campaign-activity-title">Campaign activity</h2>
-      {!data && <p>The isolated campaign database is unavailable. No totals are assumed.</p>}
+      {!data && <p>The campaign database is unavailable. No totals are assumed.</p>}
       <dl className="campaign-dashboard-grid">{metrics.map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value===undefined?'Unavailable':format.format(value)}</dd></div>)}</dl>
     </section>
     {data && <section className="campaign-dashboard-box" aria-labelledby="campaign-drafts-title">
