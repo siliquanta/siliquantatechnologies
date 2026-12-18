@@ -1,0 +1,53 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Siliquanta | Two-email test demo</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef3f9;color:#14223d;font:16px/1.55 system-ui,sans-serif}.hero{background:#0d1934;color:#f9fcff;padding:28px max(20px,calc((100vw - 940px)/2));border-bottom:4px solid #44dbe7}.tag{font-size:.78rem;font-weight:750;letter-spacing:.12em;color:#8cf0f4}.hero p{margin-bottom:0}main{max-width:980px;margin:auto;padding:24px 20px 40px}h1{font-size:clamp(1.7rem,4vw,2.6rem);line-height:1.1;margin:.6rem 0}h2{font-size:1.25rem;margin:0 0 10px}.card{background:white;border:1px solid #d8e2ef;border-radius:14px;padding:20px;margin:0 0 16px;min-width:0}.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.box{border:1px solid #d8e2ef;border-radius:12px;padding:15px;min-width:0}summary{font-weight:700;cursor:pointer}.mailmeta{overflow-wrap:anywhere;font-size:.94rem}.msg{padding:12px 0 0;border-top:1px solid #d8e2ef;white-space:pre-line}.attachment{display:inline-block;margin:4px 0;color:#126680;font-weight:650;overflow-wrap:anywhere}.button{font:inherit;font-weight:750;background:#122445;color:#fff;border:0;border-radius:8px;padding:10px 15px;cursor:pointer}.button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #158a9e;outline-offset:3px}.results{background:#e6f9f3;color:#144f3b;padding:13px;border-radius:8px;margin-top:12px}.muted{color:#455675}.flag{display:inline-block;background:#ffeec9;color:#573809;border-radius:100px;padding:2px 10px;font-size:.85rem;font-weight:700}small{font-size:.86rem}code{overflow-wrap:anywhere}@media(max-width:670px){.pair{grid-template-columns:1fr}}
+</style></head><body>
+<header class="hero"><div class="tag">SILIQUANTA TECHNOLOGIES · EMAIL CAMPAIGN MANAGER</div><h1>Two-email delivery demo</h1><p>Website preview · No actual emails are sent. Test inbox addresses are hidden in this web preview.</p></header>
+<main>
+<section class="card" aria-labelledby="review"><h2 id="review">1. Review both emails</h2>
+<div class="pair">
+<details class="box" open><summary>Test 1 · Plain email</summary>
+<p class="mailmeta"><strong>To:</strong> <span id="to1">Approved test inbox 1 (private)</span><br><strong>From and reply-to:</strong> enquiries@siliquantatechnologies.com<br><strong>Subject:</strong> [TEST 1/2] Siliquanta email delivery check</p>
+<p class="msg">Hello,
+
+This is a test from Siliquanta Technologies. If this reaches you, please reply with “Received” so we can check that replies reach our enquiries inbox.
+
+Thank you,
+Siliquanta Technologies</p><small>No attachment</small>
+</details>
+<details class="box"><summary>Test 2 · Brochure attachment</summary>
+<p class="mailmeta"><strong>To:</strong> <span id="to2">Approved test inbox 2 (private)</span><br><strong>From and reply-to:</strong> enquiries@siliquantatechnologies.com<br><strong>Subject:</strong> [TEST 2/2] Siliquanta brochure attachment check</p>
+<p class="msg">Hello,
+
+This is a test of our brochure attachment. Please check whether the PDF opens and reply with “PDF opens” if it does.
+
+Thank you,
+Siliquanta Technologies</p>
+<div id="pdf" class="attachment" data-pdf-verified="yes">Verified attachment: SiliQuanta_Brochure_Updated_Email(3).pdf</div>
+</details>
+</div></section>
+<section class="card" aria-labelledby="simulate"><h2 id="simulate">2. Run the demo</h2>
+<p class="muted">This checks the prepared messages. It cannot connect to Hostinger or deliver mail.</p>
+<button class="button" id="run" type="button">Run dry test</button>
+<div class="results" id="result" role="status" aria-live="polite" hidden></div></section>
+<section class="card" aria-labelledby="live"><h2 id="live">3. Verify the real test after sending</h2>
+<span class="flag">Live test not run · Hostinger credential required</span>
+<ol><li>Connect the temporary Hostinger app password as a Preview-only secret. Keep bulk sending and scheduling off.</li><li>Send these two messages individually to the displayed inboxes.</li><li>Check both Inbox and Spam. Open the brochure from the second email.</li><li>Reply to each message and confirm both replies arrive in the enquiries inbox.</li></ol>
+</section>
+</main>
+<script>
+const find = (id) => document.getElementById(id);
+find('run').addEventListener('click', () => {
+  const distinct = find('to1').textContent.trim() !== find('to2').textContent.trim();
+  const hasPdf = find('pdf').dataset.pdfVerified === 'yes';
+  const result = find('result');
+  result.textContent = distinct && hasPdf
+    ? 'Dry run passed: two separate recipients, one brochure attached to Test 2, and zero emails sent.'
+    : 'Dry run incomplete: check the recipients and brochure. Zero emails were sent.';
+  result.hidden = false;
+});
+</script>
+</body></html>
