@@ -25,8 +25,7 @@ async function deliver(email:string,subject:string,body:string,test=false,attach
 }
 export async function sendTest(emailRaw:string,subject:string,body:string,attachment?:Buffer) {
   const email=normalizeEmail(emailRaw);
-  const allowed=(process.env.CAMPAIGN_TEST_EMAILS||'').split(',').map(normalizeEmail);
-  if(!config().test||!email||!allowed.includes(email)||!validMessage(subject,body))throw new Error('Test not configured or recipient not approved');
+  if(!config().test||!email||!validMessage(subject,body))throw new Error('Test not configured or invalid recipient/message');
   const db=getRuntime();if(!db)throw new Error('Storage unavailable');
   const reserved=await db.query('SELECT campaign_mail.reserve_test($1,$2,$3) id',[email,cap,gap]);
   const id=reserved.rows[0]?.id;if(!id)throw new Error('Quota or throttle reached. Try again shortly.');

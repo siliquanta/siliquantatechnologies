@@ -31,6 +31,7 @@ export async function campaignAction(form:FormData){
       const emails=parseRecipients(form.getAll('email').map(String).join('\n'));
       await approveCampaign(id,emails,parseSchedule(field(form,'schedule')),actor.email);result='approved';
     }else if(action==='test'){
+      if(field(form,'confirmTest')!=='yes')throw Error();
       result='test-'+await sendTest(field(form,'testEmail'),field(form,'subject'),field(form,'body'),(await pdf(form))??undefined);
     }else if(['pause','resume','stop','resolve'].includes(action)&&/^\d+$/.test(id)){
       if(['stop','resolve'].includes(action)&&field(form,'confirm')!=='yes')throw Error();

@@ -17,7 +17,7 @@ export function getRuntime() {
 export function config() {
   const ready=Boolean(process.env.CAMPAIGN_RUNTIME_DATABASE_URL && process.env.CAMPAIGN_SMTP_PASSWORD && (process.env.CAMPAIGN_UNSUBSCRIBE_SECRET||'').length>=32);
   const production=process.env.VERCEL_ENV==='production' && process.env.NEXT_PUBLIC_DESIGN_PREVIEW!=='1';
-  return {ready, test:ready&&production&&Boolean(process.env.CAMPAIGN_TEST_EMAILS?.trim())&&process.env.CAMPAIGN_TEST_ENABLED==='1', live:ready&&production&&process.env.CAMPAIGN_LIVE_ENABLED==='1'&&(process.env.CAMPAIGN_JOB_SECRET||'').length>=32&&process.env.CAMPAIGN_SCHEDULER_READY==='1'};
+  return {ready, test:ready&&production, live:ready&&production&&process.env.CAMPAIGN_LIVE_ENABLED==='1'&&(process.env.CAMPAIGN_JOB_SECRET||'').length>=32&&process.env.CAMPAIGN_SCHEDULER_READY==='1'};
 }
 export const hashToken=(token:string)=>createHash('sha256').update(token).digest();
 export function tokenFor(email:string) {

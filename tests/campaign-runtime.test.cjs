@@ -6,11 +6,30 @@ const vm=require('node:vm');
 const validation=readFileSync('src/lib/campaign-drafts/validation.ts','utf8');
 const exportsTest={};
 vm.runInNewContext(ts.transpileModule(validation,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports:exportsTest,Buffer,Date,Error,Set});
-const {normalizeEmail,parseRecipients,validMessage,parseSchedule}=exportsTest;
+const {normalizeEmail,parseRecipients,parseRecipientCsv,validMessage,parseSchedule}=exportsTest;
 test('recipient parsing normalizes, deduplicates and rejects unsafe addresses',()=>{
   assert.equal(normalizeEmail(' User@Example.com '),'user@example.com');
   assert.deepEqual(Array.from(parseRecipients('email\nA@example.com, a@example.com\nB@example.org')),['a@example.com','b@example.org']);
   for(const value of ['a@example.com\r\nBcc: evil@example.com','bad','x@host','a..b@example.com'])assert.throws(()=>parseRecipients(value));
+});
+test('CSV extracts the email column, handles quotes and deduplicates',()=>{
+  assert.deepEqual(Array.from(parseRecipientCsv('\uFEFFName,Email Address,Notes\r\n"First, Last",A@example.com,"line one\nline two"\r\nSecond,a@example.com,"quoted ""note"""\r\nThird,b@example.com,ok')),['a@example.com','b@example.com']);
+  assert.deepEqual(Array.from(parseRecipientCsv('"a@example.com"\nb@example.org')),['a@example.com','b@example.org']);
+  for(const input of ['Name,Phone\nA,123','Name,Email\nA,invalid','Name,Email\nA','Email\n"unterminated'])assert.throws(()=>parseRecipientCsv(input));
+});
+test('test delivery needs production and SMTP setup, not an environment allowlist',()=>{
+  const runtime=readFileSync('src/lib/campaign-drafts/runtime.ts','utf8');
+  const configSource=runtime.slice(runtime.indexOf('export function config()'),runtime.indexOf('export const hashToken'));
+  const runtimeExports={};
+  const env={VERCEL_ENV:'production',CAMPAIGN_RUNTIME_DATABASE_URL:'configured',CAMPAIGN_SMTP_PASSWORD:'configured',CAMPAIGN_UNSUBSCRIBE_SECRET:'x'.repeat(32)};
+  vm.runInNewContext(ts.transpileModule(configSource,{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,{exports:runtimeExports,process:{env}});
+  assert.equal(runtimeExports.config().test,true);
+  assert.equal(runtimeExports.config().live,false);
+  env.VERCEL_ENV='preview';
+  assert.equal(runtimeExports.config().test,false);
+  env.VERCEL_ENV='production';
+  delete env.CAMPAIGN_SMTP_PASSWORD;
+  assert.equal(runtimeExports.config().test,false);
 });
 test('subject injection and oversized body rejected',()=>{
   assert.equal(validMessage('Test','Hello'),true);
