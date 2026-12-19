@@ -1,0 +1,103 @@
+import 'server-only';
+import { Pool } from 'pg';
+import { createHmac, createHash } from 'node:crypto';
+import { validMessage, parseRecipients } from './validation';
+
+const cap=2400, gap=36;
+let pool:Pool|undefined;
+export const sender='enquiries@siliquantatechnologies.com';
+export function getRuntime() {
+  const raw=process.env.CAMPAIGN_RUNTIME_DATABASE_URL;
+  if(!raw || process.env.VERCEL_ENV==='preview' || process.env.NEXT_PUBLIC_DESIGN_PREVIEW==='1') return null;
+  const u=new URL(raw);
+  if (!['postgresql:','postgres:'].includes(u.protocol)||!u.hostname.endsWith('.neon.tech')||u.username!=='campaign_runtime'||u.pathname!=='/neondb'||!u.password||u.search||u.hash) throw new Error('Invalid campaign runtime configuration');
+  pool??=new Pool({connectionString:u.href,ssl:{rejectUnauthorized:true},max:3,connectionTimeoutMillis:5000,idleTimeoutMillis:10000,statement_timeout:10000});
+  return pool;
+}
+export function config() {
+  const ready=Boolean(process.env.CAMPAIGN_RUNTIME_DATABASE_URL && process.env.CAMPAIGN_SMTP_PASSWORD && (process.env.CAMPAIGN_UNSUBSCRIBE_SECRET||'').length>=32);
+  const production=process.env.VERCEL_ENV==='production' && process.env.NEXT_PUBLIC_DESIGN_PREVIEW!=='1';
+  return {ready, test:ready&&production&&Boolean(process.env.CAMPAIGN_TEST_EMAILS?.trim())&&process.env.CAMPAIGN_TEST_ENABLED==='1', live:ready&&production&&process.env.CAMPAIGN_LIVE_ENABLED==='1'&&(process.env.CAMPAIGN_JOB_SECRET||'').length>=32&&process.env.CAMPAIGN_SCHEDULER_READY==='1'};
+}
+export const hashToken=(token:string)=>createHash('sha256').update(token).digest();
+export function tokenFor(email:string) {
+  const secret=process.env.CAMPAIGN_UNSUBSCRIBE_SECRET;
+  if (!secret || secret.length<32) throw new Error('Missing unsubscribe secret');
+  return createHmac('sha256',secret).update('campaign-unsubscribe:'+email).digest('base64url');
+}
+export async function readRuntimeDashboard() {
+  const db=getRuntime();if(!db)return null;
+  const [metrics,campaigns,audience,tests]=await Promise.all([
+    db.query(`SELECT (SELECT count(*)::int FROM campaign_mail.queue WHERE state='accepted') sent,
+      (SELECT count(*)::int FROM campaign_mail.queue WHERE state IN ('queued','sending')) pending,
+      (SELECT count(*)::int FROM campaign_mail.queue WHERE state='failed') failed,
+      (SELECT count(*)::int FROM campaign_mail.queue WHERE state='review') review,
+      (SELECT count(*)::int FROM campaign_mail.recipients WHERE unsubscribed_at IS NOT NULL) unsubscribed,
+      ((SELECT count(*) FROM campaign_mail.attempts WHERE started_at>now()-interval '24 hours')+(SELECT count(*) FROM campaign_mail.test_attempts WHERE started_at>now()-interval '24 hours'))::int attempts`),
+    db.query<{id:string;subject:string;body:string;state:string;start_at:Date;has_attachment:boolean;total:number;sent:number;failed:number;pending:number;review:number;skipped:number}>(`SELECT c.id,c.subject,c.body,c.state,c.start_at,c.brochure_pdf IS NOT NULL has_attachment,
+      count(q.id)::int total,count(q.id) FILTER (WHERE q.state='accepted')::int sent,
+      count(q.id) FILTER (WHERE q.state='failed')::int failed,count(q.id) FILTER (WHERE q.state IN ('queued','sending'))::int pending,
+      count(q.id) FILTER (WHERE q.state='review')::int review,count(q.id) FILTER (WHERE q.state='skipped')::int skipped
+      FROM campaign_mail.campaigns c LEFT JOIN campaign_mail.queue q ON q.campaign_id=c.id GROUP BY c.id ORDER BY c.id DESC LIMIT 50`),
+    db.query<{email:string;consent_source:string}>(`SELECT r.email,r.consent_source FROM campaign_mail.recipients r WHERE r.unsubscribed_at IS NULL AND r.suppressed_at IS NULL AND NOT EXISTS (SELECT 1 FROM campaign_mail.suppressions s WHERE s.email=r.email) ORDER BY r.email LIMIT 2400`),
+    db.query<{email:string;state:string;started_at:Date}>(`SELECT email,state,started_at FROM campaign_mail.test_attempts ORDER BY id DESC LIMIT 10`)
+  ]);
+  return {metrics:{...metrics.rows[0],remaining:Math.max(0,cap-metrics.rows[0].attempts)},campaigns:campaigns.rows,audience:audience.rows,tests:tests.rows};
+}
+export async function importAudience(raw:string,source:string) {
+  const db=getRuntime();if(!db)throw new Error('Campaign storage unavailable');
+  const emails=parseRecipients(raw);
+  if(!emails.length||!source.trim()||source.trim().length>500)throw new Error('Consent source is required');
+  const values=emails.map(email=>hashToken(tokenFor(email)).toString('hex'));
+  await db.query(`INSERT INTO campaign_mail.recipients(email,consent_at,consent_source,unsubscribe_token_hash)
+    SELECT e,now(),$2,decode(h,'hex') FROM unnest($1::text[],$3::text[]) AS t(e,h)
+    WHERE NOT EXISTS(SELECT 1 FROM campaign_mail.suppressions s WHERE s.email=t.e) ON CONFLICT(email) DO NOTHING`,[emails,source.trim(),values]);
+}
+export async function saveRuntimeDraft(subject:string,body:string,id?:string,attachment?:Buffer|null) {
+  if(!validMessage(subject,body))throw new Error('Invalid message');
+  const db=getRuntime();if(!db)throw new Error('Campaign storage unavailable');
+  const sha=attachment?createHash('sha256').update(attachment).digest('hex'):null;
+  const result=id?await db.query(`UPDATE campaign_mail.campaigns SET subject=$1,body=$2,brochure_pdf=CASE WHEN $4 THEN $5::bytea ELSE brochure_pdf END,brochure_sha256=CASE WHEN $4 THEN $6 ELSE brochure_sha256 END WHERE id=$3 AND state='draft' RETURNING id`,[subject.trim(),body.trim(),id,attachment!==undefined,attachment??null,sha]):
+  await db.query(`INSERT INTO campaign_mail.campaigns(subject,body,brochure_pdf,brochure_sha256) VALUES($1,$2,$3,$4) RETURNING id`,[subject.trim(),body.trim(),attachment??null,sha]);
+  if(!result.rowCount)throw new Error('Draft unavailable');
+  return String(result.rows[0].id);
+}
+export async function approveCampaign(id:string,emails:string[],start:Date,actor:string) {
+  const db=getRuntime(); if(!db||!config().live)throw new Error('Live delivery disabled');
+  if(!emails.length||emails.length>cap)throw new Error('Select recipients');
+  const client=await db.connect();
+  try {
+    await client.query('BEGIN');
+    const c=await client.query(`SELECT id FROM campaign_mail.campaigns WHERE id=$1 AND state='draft' FOR UPDATE`,[id]);
+    if(!c.rowCount)throw new Error('Already approved or unavailable');
+    const result=await client.query(`INSERT INTO campaign_mail.queue(campaign_id,email,due_at)
+      SELECT $1,r.email,$3 FROM campaign_mail.recipients r WHERE r.email=ANY($2::text[]) AND r.unsubscribed_at IS NULL AND r.suppressed_at IS NULL
+      AND NOT EXISTS(SELECT 1 FROM campaign_mail.suppressions s WHERE s.email=r.email)`,[id,emails,start]);
+    if(result.rowCount!==emails.length)throw new Error('Audience changed. Refresh and select again.');
+    await client.query(`UPDATE campaign_mail.campaigns SET state='approved',approved_at=now(),approved_by=$2,start_at=$3 WHERE id=$1`,[id,actor,start]);
+    await client.query('COMMIT');
+  }catch(e){await client.query('ROLLBACK');throw e}finally{client.release()}
+}
+export async function transition(id:string,action:string) {
+  const db=getRuntime();if(!db)throw new Error('Campaign storage unavailable');
+  if(action==='pause') await db.query("UPDATE campaign_mail.campaigns SET state='paused' WHERE id=$1 AND state='approved'",[id]);
+  else if(action==='resume'&&config().live) await db.query("UPDATE campaign_mail.campaigns SET state='approved' WHERE id=$1 AND state='paused'",[id]);
+  else if(action==='stop') await db.query(`WITH stopped AS (UPDATE campaign_mail.campaigns SET state='stopped' WHERE id=$1 AND state IN ('approved','paused') RETURNING id)
+    UPDATE campaign_mail.queue SET state='skipped',reason='campaign_stopped',finished_at=now() WHERE campaign_id IN (SELECT id FROM stopped) AND state='queued'`,[id]);
+  else if(action==='resolve') await db.query("UPDATE campaign_mail.queue SET state='failed',finished_at=now(),reason='operator_closed_unknown' WHERE campaign_id=$1 AND state='review'",[id]);
+  else throw new Error('Unsupported action');
+}
+export async function unsubscribe(token:string) {
+  if(!/^[A-Za-z0-9_-]{43}$/.test(token)) return;
+  const db=getRuntime();if(!db)throw new Error('Campaign storage unavailable');
+  await db.query('SELECT campaign_mail.unsubscribe($1)',[hashToken(token)]);
+}
+
+export async function readDeliveryDetails(id:string, page:number) {
+  const db=getRuntime();if(!db||!/^\d+$/.test(id))return null;
+  const [campaign,rows]=await Promise.all([
+    db.query<{subject:string;total:number}>(`SELECT c.subject,count(q.id)::int total FROM campaign_mail.campaigns c LEFT JOIN campaign_mail.queue q ON q.campaign_id=c.id WHERE c.id=$1 GROUP BY c.id`,[id]),
+    db.query<{email:string;state:string;attempts:number;reason:string|null;finished_at:Date|null}>(`SELECT email,state,attempts,reason,finished_at FROM campaign_mail.queue WHERE campaign_id=$1 ORDER BY id LIMIT 50 OFFSET $2`,[id,(page-1)*50])
+  ]);
+  return campaign.rows[0]?{...campaign.rows[0],rows:rows.rows}:null;
+}

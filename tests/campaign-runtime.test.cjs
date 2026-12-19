@@ -1,0 +1,42 @@
+const assert=require('node:assert/strict');
+const {test}=require('node:test');
+const {readFileSync}=require('node:fs');
+const ts=require('typescript');
+const vm=require('node:vm');
+const validation=readFileSync('src/lib/campaign-drafts/validation.ts','utf8');
+const exportsTest={};
+vm.runInNewContext(ts.transpileModule(validation,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports:exportsTest,Buffer,Date,Error,Set});
+const {normalizeEmail,parseRecipients,validMessage,parseSchedule}=exportsTest;
+test('recipient parsing normalizes, deduplicates and rejects unsafe addresses',()=>{
+  assert.equal(normalizeEmail(' User@Example.com '),'user@example.com');
+  assert.deepEqual(Array.from(parseRecipients('email\nA@example.com, a@example.com\nB@example.org')),['a@example.com','b@example.org']);
+  for(const value of ['a@example.com\r\nBcc: evil@example.com','bad','x@host','a..b@example.com'])assert.throws(()=>parseRecipients(value));
+});
+test('subject injection and oversized body rejected',()=>{
+  assert.equal(validMessage('Test','Hello'),true);
+  assert.equal(validMessage('x\r\nBcc: bad@example.com','Hello'),false);
+  assert.equal(validMessage('Test','é'.repeat(30001)),false);
+});
+test('schedule explicitly uses IST and rejects past dates',()=>{
+  assert.equal(parseSchedule('2099-01-01T10:00').toISOString(),'2099-01-01T04:30:00.000Z');
+  assert.throws(()=>parseSchedule('2020-01-01T10:00'));
+  assert.throws(()=>parseSchedule('not a date'));
+});
+test('campaign migrations, idempotence, scheduling, claim uniqueness, shared quota and suppression',async()=>{
+  const {PGlite}=require('@electric-sql/pglite');
+  const db=new PGlite();
+  try{
+    for(const f of ['027_campaign_delivery.sql','028_campaign_scheduler.sql','030_campaign_admissions_drafts.sql','031_campaign_runtime.sql','031_campaign_runtime.sql'])await db.exec(readFileSync('db/'+f,'utf8'));
+    await db.exec("INSERT INTO campaign_mail.recipients(email,consent_at,consent_source,unsubscribe_token_hash) VALUES ('qa@example.test',now()-interval '1 day','test',decode(repeat('ab',32),'hex')); INSERT INTO campaign_mail.campaigns(subject,body,state,approved_at,approved_by,start_at) VALUES ('Test','Hello','approved',now(),'qa',now()+interval '1 day'); INSERT INTO campaign_mail.queue(campaign_id,email) VALUES (1,'qa@example.test')");
+    let r=await db.query('SELECT * FROM campaign_mail.claim_one(2400,36)');assert.equal(r.rows.length,0,'future campaigns cannot send');
+    await db.exec('UPDATE campaign_mail.campaigns SET start_at=now()');
+    r=await db.query('SELECT * FROM campaign_mail.claim_one(2400,36)');assert.equal(r.rows.length,1);
+    r=await db.query('SELECT * FROM campaign_mail.claim_one(2400,36)');assert.equal(r.rows.length,0,'in-flight claim not duplicated');
+    r=await db.query("SELECT campaign_mail.reserve_test('qa@example.test',2400,36) id");assert.equal(r.rows[0].id,null,'test shares campaign throttle');
+    await db.exec("UPDATE campaign_mail.queue SET state='accepted'; SELECT campaign_mail.unsubscribe(decode(repeat('ab',32),'hex'));");
+    r=await db.query('SELECT count(*) n FROM campaign_mail.suppressions');assert.equal(Number(r.rows[0].n),1);
+    await db.exec("INSERT INTO campaign_mail.campaigns(subject,body,state,approved_at,approved_by) VALUES ('Later','Hello','approved',now(),'qa'); INSERT INTO campaign_mail.queue(campaign_id,email) VALUES (2,'qa@example.test')");
+    await db.query('SELECT * FROM campaign_mail.claim_one(2400,36)');
+    r=await db.query('SELECT state FROM campaign_mail.queue WHERE campaign_id=2');assert.equal(r.rows[0].state,'skipped');
+  }finally{await db.close()}
+});

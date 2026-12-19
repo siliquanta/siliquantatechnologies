@@ -1,15 +1,43 @@
 'use server';
-
 import { redirect } from 'next/navigation';
 import { admin } from '../../../lib/admin';
 import { saveCampaignDraft } from '../../../lib/campaign-drafts/database';
-
-export async function saveDraftAction(form:FormData) {
-  if (!await admin()) redirect('/admin');
-  const subject=form.get('subject'), body=form.get('body');
-  let saved=false;
-  try {
-    if (typeof subject==='string' && typeof body==='string') saved=await saveCampaignDraft(subject,body);
-  } catch { /* No user content or connection errors in app logs. */ }
-  redirect('/admin/email-campaigns?draft='+(saved?'saved':'not-saved'));
+import { approveCampaign,config,getRuntime,importAudience,saveRuntimeDraft,transition } from '../../../lib/campaign-drafts/runtime';
+import { sendTest } from '../../../lib/campaign-drafts/delivery';
+import { parseRecipients,parseSchedule } from '../../../lib/campaign-drafts/validation';
+const field=(f:FormData,key:string)=>String(f.get(key)||'');
+async function pdf(form:FormData) {
+  const file=form.get('attachment');
+  if(!(file instanceof File)||file.size===0)return field(form,'removeAttachment')==='yes'?null:undefined;
+  if(file.size>2*1024*1024||file.type!=='application/pdf')throw Error('Invalid PDF');
+  const buffer=Buffer.from(await file.arrayBuffer());
+  if(buffer.subarray(0,5).toString()!=='%PDF-'||!buffer.subarray(-1024).includes(Buffer.from('%%EOF')))throw Error('Invalid PDF');
+  return buffer;
 }
+export async function campaignAction(form:FormData){
+  const actor=await admin();if(!actor)redirect('/admin');
+  const action=field(form,'action'),id=field(form,'id');
+  let result='failed';
+  try{
+    if(action==='save'){
+      if(getRuntime())await saveRuntimeDraft(field(form,'subject'),field(form,'body'),id||undefined,await pdf(form));
+      else if(id||await pdf(form)||!await saveCampaignDraft(field(form,'subject'),field(form,'body')))throw Error();
+      result='saved';
+    }else if(action==='import'){
+      if(field(form,'consent')!=='yes')throw Error();
+      await importAudience(field(form,'recipients'),field(form,'source'));result='imported';
+    }else if(action==='approve'){
+      if(!config().live||field(form,'confirm')!=='yes'||!/^\d+$/.test(id))throw Error();
+      const emails=parseRecipients(form.getAll('email').map(String).join('\n'));
+      await approveCampaign(id,emails,parseSchedule(field(form,'schedule')),actor.email);result='approved';
+    }else if(action==='test'){
+      result='test-'+await sendTest(field(form,'testEmail'),field(form,'subject'),field(form,'body'),(await pdf(form))??undefined);
+    }else if(['pause','resume','stop','resolve'].includes(action)&&/^\d+$/.test(id)){
+      if(['stop','resolve'].includes(action)&&field(form,'confirm')!=='yes')throw Error();
+      await transition(id,action);result='updated';
+    }
+  }catch{/* Do not expose addresses, messages, secrets or driver errors. */}
+  redirect('/admin/email-campaigns?result='+result);
+}
+// Backward compatibility with an older cached form.
+export async function saveDraftAction(form:FormData){form.set('action','save');return campaignAction(form)}

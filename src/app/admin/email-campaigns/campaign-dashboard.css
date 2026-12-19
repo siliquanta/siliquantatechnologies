@@ -10,3 +10,32 @@
 .campaign-draft-form button { justify-self:start; border:1px solid currentColor; border-radius:.45rem; background:transparent; color:inherit; padding:.5rem 1rem; font:inherit; cursor:pointer; }
 .campaign-dashboard summary { cursor:pointer; overflow-wrap:anywhere; }
 .campaign-draft-message { white-space:pre-wrap; overflow-wrap:anywhere; }
+.campaign-dashboard {gap:1.25rem;--cm-border:color-mix(in srgb,currentColor 16%,transparent);--cm-muted:color-mix(in srgb,currentColor 72%,transparent)}
+.cm-toolbar,.cm-section-title,.cm-inline,.cm-delivery{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap}
+.cm-toolbar,.cm-section-title{justify-content:space-between}
+.cm-toolbar nav{display:flex;gap:1.2rem;flex-wrap:wrap}
+.cm-toolbar nav a{color:inherit;font-weight:600;text-decoration:none}
+.cm-toolbar nav a:hover{text-decoration:underline}
+.cm-primary,.cm-secondary,.campaign-draft-form .cm-primary,.campaign-draft-form .cm-secondary{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;border:1px solid var(--cm-border);border-radius:.55rem;padding:.65rem .95rem;font-weight:650;font-size:.9rem;text-decoration:none;cursor:pointer;background:transparent;color:inherit}
+.cm-primary,.campaign-draft-form .cm-primary{background:#355dc5;color:white;border-color:#355dc5}
+.cm-primary:disabled,.cm-secondary:disabled{opacity:.5;cursor:not-allowed}
+.cm-delivery{padding:1rem;border:1px solid var(--cm-border);background:color-mix(in srgb,#e6a23c 10%,transparent);border-radius:.75rem}
+.cm-delivery.cm-ready{background:color-mix(in srgb,#22a06b 12%,transparent)}
+.cm-delivery>div{flex:1;min-width:12rem}
+.cm-delivery p,.cm-section-title p{margin:.2rem 0;color:var(--cm-muted);font-size:.9rem}
+.cm-pill{font-size:.78rem;text-transform:capitalize;border:1px solid var(--cm-border);border-radius:.4rem;padding:.3rem .55rem;white-space:nowrap}
+.cm-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.8rem}
+.cm-stat{border:1px solid var(--cm-border);padding:1rem;border-radius:.75rem;display:grid;gap:.4rem}
+.cm-stat span{font-size:.85rem;color:var(--cm-muted)}.cm-stat strong{font-size:1.55rem;font-variant-numeric:tabular-nums}
+.cm-section-title h2{margin:0;font-size:1.2rem}
+.cm-feedback{padding:.8rem 1rem;border:1px solid var(--cm-border);border-radius:.6rem}
+.cm-drafts{display:grid;gap:.5rem}.cm-draft{border:1px solid var(--cm-border);border-radius:.6rem;padding:.8rem}
+.cm-draft summary{display:flex;align-items:center;gap:.65rem}.cm-draft summary span{flex:1;font-weight:650}.cm-draft small,.cm-table small,.cm-audience-list small{display:block;font-size:.8rem;color:var(--cm-muted)}
+.cm-draft[open] summary{margin-bottom:1rem}
+.cm-empty{padding:2rem 1rem;text-align:center;color:var(--cm-muted)}
+.cm-empty h3{color:inherit;margin:.5rem 0}.cm-empty p{margin:.25rem 0}
+.cm-compose{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:start}.cm-compose>div{display:grid;gap:.75rem}.cm-preview{min-width:0;border:1px solid var(--cm-border);border-radius:.7rem;padding:1rem}.cm-preview>span{font-size:.8rem;color:var(--cm-muted)}.cm-preview>div{border-top:1px solid var(--cm-border);margin-top:.6rem;padding-top:.8rem}.cm-preview small{font-size:.75rem;color:var(--cm-muted)}.cm-preview h3{overflow-wrap:anywhere}
+.cm-queue{border-top:1px solid var(--cm-border);padding-top:1rem}.campaign-draft-form .cm-check{display:flex;align-items:flex-start;gap:.5rem}.cm-check input{flex:0 0 auto;width:1rem;height:1rem;margin-top:.2rem}.cm-audience-list{max-height:15rem;overflow:auto;border:1px solid var(--cm-border);border-radius:.5rem;padding:.5rem}.cm-audience-list label{padding:.5rem;border-bottom:1px solid var(--cm-border);overflow-wrap:anywhere}
+.cm-table-wrap{overflow-x:auto}.cm-table{width:100%;border-collapse:collapse;text-align:left;font-size:.85rem}.cm-table th,.cm-table td{padding:.7rem;vertical-align:top;border-bottom:1px solid var(--cm-border)}.cm-table th{color:var(--cm-muted);font-size:.78rem}.cm-table td form{margin-bottom:.4rem}.cm-table td details form{display:grid;gap:.45rem;margin-top:.5rem}
+.campaign-dashboard section[id]{scroll-margin-top:7rem}
+@media(max-width:750px){.cm-compose{grid-template-columns:1fr}.cm-toolbar{align-items:flex-start}.cm-delivery{align-items:flex-start}}

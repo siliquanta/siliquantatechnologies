@@ -1,58 +1,51 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { Mail,Plus,ShieldCheck,ChevronRight } from 'lucide-react';
 import { PageHeading } from '../../../components/admin/ui';
 import { admin } from '../../../lib/admin';
 import { readCampaignDashboard } from '../../../lib/campaign-drafts/database';
-import { saveDraftAction } from './actions';
+import { config,readRuntimeDashboard,readDeliveryDetails } from '../../../lib/campaign-drafts/runtime';
+import { CampaignComposer,CampaignQueue,AudienceImport,TestComposer } from './campaign-controls';
+import { campaignAction } from './actions';
 import './campaign-dashboard.css';
-
-export const dynamic = 'force-dynamic';
-
-const format = new Intl.NumberFormat('en-IN');
-
-export default async function EmailCampaignDashboard({searchParams}:{searchParams:Promise<{draft?:string}>}) {
-  if (!await admin()) redirect('/admin');
-  let data: Awaited<ReturnType<typeof readCampaignDashboard>> = null;
-  try { data=await readCampaignDashboard(); } catch { /* Fail closed if the isolated database is unavailable. */ }
-  const draftStatus=(await searchParams).draft;
-  const metrics=[
-    ['Sent (SMTP accepted)',data?.metrics.sent],['Pending',data?.metrics.pending],['Failed',data?.metrics.failed],
-    ['Unsubscribed',data?.metrics.unsubscribed],['Remaining campaign quota',data?.metrics.remaining],
-  ] as const;
-
+export const dynamic='force-dynamic';
+const fmt=new Intl.NumberFormat('en-IN');
+const time=(value:Date)=>new Intl.DateTimeFormat('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'}).format(value);
+const messages:Record<string,string>={saved:'Draft saved.',imported:'Opt-in audience saved. Existing unsubscribed or suppressed contacts were not reactivated.',approved:'Campaign queued for background delivery.',updated:'Campaign updated. Refresh to see the latest status.','test-accepted':'Test accepted by the mail server. Check your inbox and spam folder.','test-failed':'Test rejected by the mail server. Check delivery configuration.','test-review':'Test outcome is unknown. Check the inbox before sending again.',failed:'Action could not be completed. Check the current configuration, selected recipients and required fields.'};
+export default async function EmailCampaignDashboard({searchParams}:{searchParams:Promise<{result?:string;draft?:string;campaign?:string;page?:string}>}){
+  if(!await admin())redirect('/admin');
+  let runtime:Awaited<ReturnType<typeof readRuntimeDashboard>>=null;
+  let legacy:Awaited<ReturnType<typeof readCampaignDashboard>>=null;
+  try{runtime=await readRuntimeDashboard()}catch{}
+  if(!runtime)try{legacy=await readCampaignDashboard()}catch{}
+  const flags=config(),live=Boolean(runtime&&flags.live),test=Boolean(runtime&&flags.test);
+  const params=await searchParams,result=params.result;
+  const page=Math.min(48,Math.max(1,Math.floor(Number(params.page)||1)));
+  let details:Awaited<ReturnType<typeof readDeliveryDetails>>=null; if(runtime&&params.campaign&&Number.isInteger(page))try{details=await readDeliveryDetails(params.campaign,page)}catch{}
+  const metrics=runtime?.metrics??legacy?.metrics;
+  const drafts=runtime?.campaigns.filter(c=>c.state==='draft')??legacy?.drafts.map(d=>({...d,state:'draft',start_at:d.created_at,has_attachment:false,total:0,sent:0,pending:0,failed:0,review:0,skipped:0}))??[];
   return <div className="campaign-dashboard">
-    <PageHeading title="Email Campaign Manager" description="Save email drafts and review campaign totals. Sending and scheduling remain disabled." />
-    <p><Link href="/admin/email-campaigns/demo"><strong>Open the two-email test demo</strong></Link></p>
-    <section className="campaign-dashboard-box" aria-labelledby="campaign-delivery-title">
-      <h2 id="campaign-delivery-title">Delivery settings</h2>
-      <dl className="campaign-dashboard-grid">
-        <div><dt>Provider</dt><dd>Hostinger Mail</dd></div>
-        <div><dt>Sender and reply-to</dt><dd>enquiries@siliquantatechnologies.com</dd></div>
-        <div><dt>Live delivery</dt><dd><strong>Disabled</strong></dd></div>
-        <div><dt>Verified mailbox allowance</dt><dd>3,000 messages per rolling 24 hours</dd></div>
-        <div><dt>Planned campaign cap</dt><dd>2,400 attempts per rolling 24 hours</dd></div>
-        <div><dt>Reserved outside campaigns</dt><dd>600 messages per rolling 24 hours</dd></div>
-      </dl>
+    <PageHeading title="Email Campaign Manager" description="Create campaigns, manage your opt-in audience and track email delivery."/>
+    <div className="cm-toolbar"><nav aria-label="Campaign sections"><a href="#campaigns">Campaigns</a><a href="#audience">Audience</a><a href="#test-send">Test email</a></nav><a href="#new-campaign" className="cm-primary"><Plus size={17}/> New campaign</a></div>
+    <div className={'cm-delivery '+(live?'cm-ready':'')}>
+      <ShieldCheck size={23}/><div><strong>{live?'Live delivery enabled':test?'Test mode':'Delivery setup required'}</strong><p>{live?'Background delivery is enabled. Only explicitly approved campaigns are queued.':test?'Only allowlisted test inboxes can receive emails. Campaign delivery remains disabled.':'You can save drafts. Live sending requires campaign database access, Hostinger SMTP credentials and a configured scheduler.'}</p></div>
+      <span className="cm-pill">{live?'Live':test?'Test only':'Not connected'}</span>
+    </div>
+    {result&&messages[result]&&<p className="cm-feedback" role="status">{messages[result]}</p>}
+    <section className="cm-metrics" aria-label="Campaign totals">
+      {[['SMTP accepted',metrics?.sent],['Pending',metrics?.pending],['Failed',metrics?.failed],['Unsubscribed',metrics?.unsubscribed],['Remaining quota',metrics?.remaining]].map(([label,value])=><div className="cm-stat" key={String(label)}><span>{String(label)}</span><strong>{typeof value==='number'?fmt.format(value):'—'}</strong></div>)}
     </section>
-    <section className="campaign-dashboard-box" aria-labelledby="campaign-activity-title">
-      <h2 id="campaign-activity-title">Campaign activity</h2>
-      {!data && <p>The campaign database is unavailable. No totals are assumed.</p>}
-      <dl className="campaign-dashboard-grid">{metrics.map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value===undefined?'Unavailable':format.format(value)}</dd></div>)}</dl>
+    <section id="campaigns" className="campaign-dashboard-box">
+      <div className="cm-section-title"><div><h2>Campaigns</h2><p>{runtime?'Drafts, scheduled campaigns and delivery history.':'Drafts are available while live delivery is being configured.'}</p></div><Link href="/admin/email-campaigns" className="cm-secondary">Refresh</Link></div>
+      {runtime&&runtime.campaigns.filter(c=>c.state!=='draft').length>0&&<div className="cm-table-wrap"><table className="cm-table"><thead><tr>{['Campaign','Status','Start (IST)','Accepted','Pending','Failed','Review / skipped','Actions'].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{runtime.campaigns.filter(c=>c.state!=='draft').map(c=><tr key={c.id}><td><strong>{c.subject}</strong><small>{c.total} recipients</small></td><td><span className="cm-pill">{c.state==='approved'?(c.start_at.getTime()>Date.now()?'Scheduled':'Queued / sending'):c.state}</span></td><td>{time(c.start_at)}</td><td>{c.sent}</td><td>{c.pending}</td><td>{c.failed}</td><td>{c.review} / {c.skipped}</td><td><div className="cm-inline"><Link className="cm-secondary" href={'/admin/email-campaigns?campaign='+c.id+'#delivery-details'}>Details</Link>{(c.state==='approved'||c.state==='paused')&&<form action={campaignAction}><input type="hidden" name="id" value={c.id}/><button className="cm-secondary" name="action" value={c.state==='approved'?'pause':'resume'} disabled={c.state==='paused'&&!live}>{c.state==='approved'?'Pause':'Resume'}</button></form>}{(c.state==='approved'||c.state==='paused'||c.review>0)&&<details><summary>Manage</summary><form action={campaignAction}><input type="hidden" name="id" value={c.id}/><label><input type="checkbox" name="confirm" value="yes" required/> Confirm action</label>{(c.state==='approved'||c.state==='paused')&&<button className="cm-secondary" name="action" value="stop">Stop campaign</button>}{c.review>0&&<button className="cm-secondary" name="action" value="resolve">Close uncertain attempts without retry</button>}</form></details>}</div></td></tr>)}</tbody></table></div>}
+      {drafts.length?<div className="cm-drafts">{drafts.map(d=><details key={d.id} className="cm-draft"><summary><Mail size={18}/><span>{d.subject}<small>Draft</small></span><ChevronRight size={16}/></summary>{runtime?<><CampaignComposer attachments draft={{id:String(d.id),subject:d.subject,body:d.body,hasAttachment:d.has_attachment}}/><CampaignQueue id={String(d.id)} audience={runtime.audience} enabled={live}/></>:<p className="campaign-draft-message">{d.body}</p>}</details>)}</div>:<div className="cm-empty"><Mail size={30}/><h3>No drafts yet</h3><p>Create your first email campaign below.</p></div>}
     </section>
-    {data && <section className="campaign-dashboard-box" aria-labelledby="campaign-drafts-title">
-      <h2 id="campaign-drafts-title">Campaign drafts</h2>
-      <p>Drafts do not include recipients and cannot be sent or scheduled from this page.</p>
-      {draftStatus==='saved' && <p role="status">Draft saved. No email was sent.</p>}
-      {draftStatus==='not-saved' && <p role="status">Draft not saved. Check the subject and message and try again.</p>}
-      <form action={saveDraftAction} className="campaign-draft-form">
-        <label>Subject<input name="subject" maxLength={200} required /></label>
-        <label>Message<textarea name="body" rows={6} maxLength={60000} required /></label>
-        <button type="submit">Save draft</button>
-      </form>
-      <h3>Recent drafts</h3>
-      {data.drafts.length ? data.drafts.map(draft=><details key={draft.id}>
-        <summary>{draft.subject}</summary><p className="campaign-draft-message">{draft.body}</p>
-      </details>) : <p>No drafts saved yet.</p>}
-    </section>}
-  </div>;
+    {details&&<section id="delivery-details" className="campaign-dashboard-box"><div className="cm-section-title"><div><h2>Delivery details</h2><p>{details.subject} · {details.total} recipients</p></div><Link href="/admin/email-campaigns#campaigns" className="cm-secondary">Close</Link></div><div className="cm-table-wrap"><table className="cm-table"><thead><tr><th>Recipient</th><th>Status</th><th>Attempts</th><th>Reason</th><th>Finished (IST)</th></tr></thead><tbody>{details.rows.map(r=><tr key={r.email}><td>{r.email}</td><td>{r.state==='accepted'?'SMTP accepted':r.state}</td><td>{r.attempts}</td><td>{({smtp_accepted:'Accepted by mail server',smtp_auth:'Authentication failed',smtp_temporary:'Temporary rejection; retry scheduled',recipient_rejected:'Recipient rejected',smtp_rejected:'Rejected by mail server',unknown_outcome:'Outcome unknown; check before retry',stale_claim_outcome_unknown:'Worker interrupted; outcome unknown',operator_closed_unknown:'Closed without retry',recipient_suppressed:'Unsubscribed or suppressed',retry_limit:'Retry limit reached',campaign_stopped:'Campaign stopped',paused_before_send:'Paused before sending',suppressed_or_stopped:'Suppressed or stopped'} as Record<string,string>)[r.reason||'']||'—'}</td><td>{r.finished_at?time(r.finished_at):'—'}</td></tr>)}</tbody></table></div><div className="cm-inline">{page>1&&<Link className="cm-secondary" href={'?campaign='+params.campaign+'&page='+(page-1)+'#delivery-details'}>Previous</Link>}<span>Page {page} of {Math.max(1,Math.ceil(details.total/50))}</span>{page*50<details.total&&<Link className="cm-secondary" href={'?campaign='+params.campaign+'&page='+(page+1)+'#delivery-details'}>Next</Link>}</div></section>}
+    <section className="campaign-dashboard-box" id="new-campaign"><div className="cm-section-title"><div><h2>Create campaign</h2><p>Write your email and save it before choosing recipients.</p></div></div>{runtime||legacy?<CampaignComposer attachments={Boolean(runtime)}/>:<p>Campaign storage is unavailable. Try again after setup.</p>}</section>
+    <section className="campaign-dashboard-box" id="audience"><div className="cm-section-title"><div><h2>Audience</h2><p>Only add contacts who explicitly agreed to receive marketing emails.</p></div><span className="cm-pill">{runtime?runtime.audience.length+' available':'Not connected'}</span></div>
+      {runtime?<AudienceImport/>:<p>Audience management requires the scoped campaign runtime database.</p>}
+    </section>
+    <section className="campaign-dashboard-box" id="test-send"><div className="cm-section-title"><div><h2>Send test email</h2><p>Verify email delivery using an approved inbox before sending a campaign.</p></div></div><TestComposer enabled={test}/>{runtime&&runtime.tests.length>0&&<div className="cm-table-wrap"><table className="cm-table"><thead><tr><th>Test recipient</th><th>Time (IST)</th><th>Result</th></tr></thead><tbody>{runtime.tests.map((t,i)=><tr key={i}><td>{t.email}</td><td>{time(t.started_at)}</td><td>{t.state==='accepted'?'SMTP accepted':t.state}</td></tr>)}</tbody></table></div>}</section>
+    <details className="campaign-dashboard-box"><summary>Delivery settings and limits</summary><dl className="campaign-dashboard-grid"><div><dt>Provider</dt><dd>Hostinger Mail</dd></div><div><dt>Sender / reply-to</dt><dd>enquiries@siliquantatechnologies.com</dd></div><div><dt>Campaign cap</dt><dd>2,400 attempts / rolling 24 hours</dd></div><div><dt>Reserve outside campaigns</dt><dd>600 attempts</dd></div></dl><p>SMTP acceptance confirms handoff to the mail server, not inbox delivery. Failed or uncertain attempts are tracked separately.</p></details>
+  </div>
 }
