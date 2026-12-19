@@ -2,7 +2,7 @@ import 'server-only';
 import nodemailer from 'nodemailer';
 import {config,getRuntime,hashToken,sender,tokenFor} from './runtime';
 import {normalizeEmail,validMessage} from './validation';
-const gap=36,cap=2400;
+import {CAMPAIGN_ATTEMPT_CAP as cap,CAMPAIGN_GAP_SECONDS as gap} from './batch';
 type Outcome={state:'accepted'|'failed'|'review'|'queued';reason:string};
 function classify(error:unknown):Outcome {
   const e=error as {code?:string;responseCode?:number;command?:string};
