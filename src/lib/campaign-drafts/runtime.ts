@@ -3,7 +3,7 @@ import { Pool } from 'pg';
 import { createHmac, createHash } from 'node:crypto';
 import { validMessage, parseRecipients } from './validation';
 
-const cap=2400, gap=36;
+import {CAMPAIGN_ATTEMPT_CAP as cap} from './batch';
 let pool:Pool|undefined;
 export const sender='enquiries@siliquantatechnologies.com';
 export function getRuntime() {
