@@ -53,15 +53,44 @@ test('campaign migrations, idempotence, scheduling, claim uniqueness, shared quo
     await db.exec("INSERT INTO campaign_mail.scheduler_health(singleton,last_seen) VALUES(true,now()) ON CONFLICT(singleton) DO UPDATE SET last_seen=excluded.last_seen");
     heartbeat=await db.query("SELECT last_seen>now()-interval '45 minutes' healthy FROM campaign_mail.scheduler_health");assert.equal(heartbeat.rows[0].healthy,true);
     await db.exec("INSERT INTO campaign_mail.recipients(email,consent_at,consent_source,unsubscribe_token_hash) VALUES ('qa@example.test',now()-interval '1 day','test',decode(repeat('ab',32),'hex')); INSERT INTO campaign_mail.campaigns(subject,body,state,approved_at,approved_by,start_at) VALUES ('Test','Hello','approved',now(),'qa',now()+interval '1 day'); INSERT INTO campaign_mail.queue(campaign_id,email) VALUES (1,'qa@example.test')");
-    let r=await db.query('SELECT * FROM campaign_mail.claim_one(2400,36)');assert.equal(r.rows.length,0,'future campaigns cannot send');
+    let r=await db.query('SELECT * FROM campaign_mail.claim_one(2400,8)');assert.equal(r.rows.length,0,'future campaigns cannot send');
     await db.exec('UPDATE campaign_mail.campaigns SET start_at=now()');
-    r=await db.query('SELECT * FROM campaign_mail.claim_one(2400,36)');assert.equal(r.rows.length,1);
-    r=await db.query('SELECT * FROM campaign_mail.claim_one(2400,36)');assert.equal(r.rows.length,0,'in-flight claim not duplicated');
-    r=await db.query("SELECT campaign_mail.reserve_test('qa@example.test',2400,36) id");assert.equal(r.rows[0].id,null,'test shares campaign throttle');
+    r=await db.query('SELECT * FROM campaign_mail.claim_one(2400,8)');assert.equal(r.rows.length,1);
+    r=await db.query('SELECT * FROM campaign_mail.claim_one(2400,8)');assert.equal(r.rows.length,0,'in-flight claim not duplicated');
+    r=await db.query("SELECT campaign_mail.reserve_test('qa@example.test',2400,8) id");assert.equal(r.rows[0].id,null,'test shares campaign throttle');
     await db.exec("UPDATE campaign_mail.queue SET state='accepted'; SELECT campaign_mail.unsubscribe(decode(repeat('ab',32),'hex'));");
     r=await db.query('SELECT count(*) n FROM campaign_mail.suppressions');assert.equal(Number(r.rows[0].n),1);
     await db.exec("INSERT INTO campaign_mail.campaigns(subject,body,state,approved_at,approved_by) VALUES ('Later','Hello','approved',now(),'qa'); INSERT INTO campaign_mail.queue(campaign_id,email) VALUES (2,'qa@example.test')");
-    await db.query('SELECT * FROM campaign_mail.claim_one(2400,36)');
+    await db.query('SELECT * FROM campaign_mail.claim_one(2400,8)');
     r=await db.query('SELECT state FROM campaign_mail.queue WHERE campaign_id=2');assert.equal(r.rows[0].state,'skipped');
   }finally{await db.close()}
+});
+
+const batchExports={};
+vm.runInNewContext(ts.transpileModule(readFileSync('src/lib/campaign-drafts/batch.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports:batchExports,Set,performance:{now:()=>0},setTimeout});
+const {runCampaignBatch,CAMPAIGN_BATCH_MAX,CAMPAIGN_GAP_SECONDS,CAMPAIGN_BATCH_START_BUDGET_MS}=batchExports;
+function fakeClock(){let t=0;return {now:()=>t,sleep:async ms=>{t+=ms;},advance:ms=>{t+=ms;}};}
+test('fast batch stops at 20 and respects gap between attempts',async()=>{
+  const clock=fakeClock(),starts=[];
+  const counts=await runCampaignBatch(async()=>{starts.push(clock.now());return 'accepted';},clock);
+  assert.equal(counts.accepted,20);assert.equal(CAMPAIGN_BATCH_MAX,20);
+  assert.ok(starts.every((t,i)=>!i||t-starts[i-1]>=CAMPAIGN_GAP_SECONDS*1000));
+});
+test('slow SMTP reduces batch size and preserves function deadline headroom',async()=>{
+  const clock=fakeClock(),starts=[];
+  const counts=await runCampaignBatch(async()=>{starts.push(clock.now());clock.advance(30_000);return 'accepted';},clock);
+  assert.ok(counts.accepted<20);assert.ok(starts.every(t=>t<CAMPAIGN_BATCH_START_BUDGET_MS));
+  assert.ok(clock.now()<300_000);
+});
+test('empty queue, temporary rejection, paused or unknown attempt stops batch promptly',async()=>{
+  for(const result of ['idle','queued','review','paused','disabled']){
+    const clock=fakeClock();let calls=0;
+    const counts=await runCampaignBatch(async()=>{calls++;return result;},clock);
+    assert.equal(calls,1);assert.equal(counts[result],1);assert.equal(clock.now(),0);
+  }
+});
+test('time already spent on scheduler heartbeat counts against batch budget',async()=>{
+  const clock=fakeClock();clock.advance(CAMPAIGN_BATCH_START_BUDGET_MS);
+  let calls=0;await runCampaignBatch(async()=>{calls++;return 'accepted';},clock,0);
+  assert.equal(calls,0);
 });
