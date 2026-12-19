@@ -3,10 +3,16 @@
   "git": {
     "deploymentEnabled": false
   },
-  "crons": [
-    {
+  "schedules": {
+    "portal-delivery": {
       "path": "/api/jobs/portal-delivery",
-      "schedule": "0 3 * * *"
+      "schedule": "0 3 * * *",
+      "requestMethod": "GET"
+    },
+    "campaign-delivery": {
+      "path": "/api/jobs/campaign-delivery",
+      "schedule": "*/15 * * * *",
+      "requestMethod": "GET"
     }
-  ]
+  }
 }

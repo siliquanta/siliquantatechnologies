@@ -14,7 +14,7 @@ async function pdf(form:FormData) {
   if(buffer.subarray(0,5).toString()!=='%PDF-'||!buffer.subarray(-1024).includes(Buffer.from('%%EOF')))throw Error('Invalid PDF');
   return buffer;
 }
-export async function campaignAction(form:FormData){
+export async function executeCampaignAction(form:FormData){
   const actor=await admin();if(!actor)redirect('/admin');
   const action=field(form,'action'),id=field(form,'id');
   let result='failed';
@@ -38,6 +38,10 @@ export async function campaignAction(form:FormData){
       await transition(id,action);result='updated';
     }
   }catch{/* Do not expose addresses, messages, secrets or driver errors. */}
+  return result;
+}
+export async function campaignAction(form:FormData){
+  const result=await executeCampaignAction(form);
   redirect('/admin/email-campaigns?result='+result);
 }
 // Backward compatibility with an older cached form.

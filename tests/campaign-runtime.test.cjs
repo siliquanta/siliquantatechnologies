@@ -46,6 +46,12 @@ test('campaign migrations, idempotence, scheduling, claim uniqueness, shared quo
   const db=new PGlite();
   try{
     for(const f of ['027_campaign_delivery.sql','028_campaign_scheduler.sql','030_campaign_admissions_drafts.sql','031_campaign_runtime.sql','031_campaign_runtime.sql'])await db.exec(readFileSync('db/'+f,'utf8'));
+    await db.exec('CREATE ROLE campaign_runtime');
+    await db.exec(readFileSync('db/032_campaign_scheduler_health.sql','utf8'));
+    await db.exec(readFileSync('db/032_campaign_scheduler_health.sql','utf8'));
+    let heartbeat=await db.query('SELECT count(*)::int n FROM campaign_mail.scheduler_health');assert.equal(heartbeat.rows[0].n,0);
+    await db.exec("INSERT INTO campaign_mail.scheduler_health(singleton,last_seen) VALUES(true,now()) ON CONFLICT(singleton) DO UPDATE SET last_seen=excluded.last_seen");
+    heartbeat=await db.query("SELECT last_seen>now()-interval '45 minutes' healthy FROM campaign_mail.scheduler_health");assert.equal(heartbeat.rows[0].healthy,true);
     await db.exec("INSERT INTO campaign_mail.recipients(email,consent_at,consent_source,unsubscribe_token_hash) VALUES ('qa@example.test',now()-interval '1 day','test',decode(repeat('ab',32),'hex')); INSERT INTO campaign_mail.campaigns(subject,body,state,approved_at,approved_by,start_at) VALUES ('Test','Hello','approved',now(),'qa',now()+interval '1 day'); INSERT INTO campaign_mail.queue(campaign_id,email) VALUES (1,'qa@example.test')");
     let r=await db.query('SELECT * FROM campaign_mail.claim_one(2400,36)');assert.equal(r.rows.length,0,'future campaigns cannot send');
     await db.exec('UPDATE campaign_mail.campaigns SET start_at=now()');
