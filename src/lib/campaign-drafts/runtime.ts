@@ -25,24 +25,38 @@ export function tokenFor(email:string) {
   if (!secret || secret.length<32) throw new Error('Missing unsubscribe secret');
   return createHmac('sha256',secret).update('campaign-unsubscribe:'+email).digest('base64url');
 }
-export async function readRuntimeDashboard() {
+export async function recordSchedulerHeartbeat() {
+  const db=getRuntime();if(!db)throw new Error('Campaign storage unavailable');
+  await db.query("INSERT INTO campaign_mail.scheduler_health(singleton,last_seen) VALUES(true,now()) ON CONFLICT(singleton) DO UPDATE SET last_seen=excluded.last_seen");
+}
+async function schedulerIsHealthy(db:Pool) {
+  const r=await db.query<{healthy:boolean}>("SELECT last_seen>now()-interval '45 minutes' AS healthy FROM campaign_mail.scheduler_health WHERE singleton=true");
+  return Boolean(r.rows[0]?.healthy);
+}
+type CampaignRow={id:string;subject:string;body:string;state:string;start_at:Date;created_at:Date;has_attachment:boolean;total:number;sent:number;failed:number;pending:number;review:number;skipped:number};
+const campaignListSql=`SELECT c.id,c.subject,c.body,c.state,c.start_at,c.created_at,c.brochure_pdf IS NOT NULL has_attachment,
+ count(q.id)::int total,count(q.id) FILTER (WHERE q.state='accepted')::int sent,
+ count(q.id) FILTER (WHERE q.state='failed')::int failed,count(q.id) FILTER (WHERE q.state IN ('queued','sending'))::int pending,
+ count(q.id) FILTER (WHERE q.state='review')::int review,count(q.id) FILTER (WHERE q.state='skipped')::int skipped
+ FROM campaign_mail.campaigns c LEFT JOIN campaign_mail.queue q ON q.campaign_id=c.id
+ WHERE (c.state IN ('complete','stopped'))=$1 GROUP BY c.id ORDER BY c.id DESC LIMIT 25 OFFSET $2`;
+export async function readRuntimeDashboard(activePage=1,historyPage=1) {
   const db=getRuntime();if(!db)return null;
-  const [metrics,campaigns,audience,tests]=await Promise.all([
+  const [metrics,campaigns,history,counts,audience,tests,health]=await Promise.all([
     db.query(`SELECT (SELECT count(*)::int FROM campaign_mail.queue WHERE state='accepted') sent,
       (SELECT count(*)::int FROM campaign_mail.queue WHERE state IN ('queued','sending')) pending,
       (SELECT count(*)::int FROM campaign_mail.queue WHERE state='failed') failed,
       (SELECT count(*)::int FROM campaign_mail.queue WHERE state='review') review,
       (SELECT count(*)::int FROM campaign_mail.recipients WHERE unsubscribed_at IS NOT NULL) unsubscribed,
       ((SELECT count(*) FROM campaign_mail.attempts WHERE started_at>now()-interval '24 hours')+(SELECT count(*) FROM campaign_mail.test_attempts WHERE started_at>now()-interval '24 hours'))::int attempts`),
-    db.query<{id:string;subject:string;body:string;state:string;start_at:Date;has_attachment:boolean;total:number;sent:number;failed:number;pending:number;review:number;skipped:number}>(`SELECT c.id,c.subject,c.body,c.state,c.start_at,c.brochure_pdf IS NOT NULL has_attachment,
-      count(q.id)::int total,count(q.id) FILTER (WHERE q.state='accepted')::int sent,
-      count(q.id) FILTER (WHERE q.state='failed')::int failed,count(q.id) FILTER (WHERE q.state IN ('queued','sending'))::int pending,
-      count(q.id) FILTER (WHERE q.state='review')::int review,count(q.id) FILTER (WHERE q.state='skipped')::int skipped
-      FROM campaign_mail.campaigns c LEFT JOIN campaign_mail.queue q ON q.campaign_id=c.id GROUP BY c.id ORDER BY c.id DESC LIMIT 50`),
+    db.query<CampaignRow>(campaignListSql,[false,(activePage-1)*25]),
+    db.query<CampaignRow>(campaignListSql,[true,(historyPage-1)*25]),
+    db.query<{active:number;historic:number}>("SELECT count(*) FILTER (WHERE state NOT IN ('complete','stopped'))::int active,count(*) FILTER (WHERE state IN ('complete','stopped'))::int historic FROM campaign_mail.campaigns"),
     db.query<{email:string;consent_source:string}>(`SELECT r.email,r.consent_source FROM campaign_mail.recipients r WHERE r.unsubscribed_at IS NULL AND r.suppressed_at IS NULL AND NOT EXISTS (SELECT 1 FROM campaign_mail.suppressions s WHERE s.email=r.email) ORDER BY r.email LIMIT 2400`),
-    db.query<{email:string;state:string;started_at:Date}>(`SELECT email,state,started_at FROM campaign_mail.test_attempts ORDER BY id DESC LIMIT 10`)
+    db.query<{email:string;state:string;started_at:Date}>(`SELECT email,state,started_at FROM campaign_mail.test_attempts ORDER BY id DESC LIMIT 10`),
+    db.query<{last_seen:Date;healthy:boolean}>("SELECT last_seen,last_seen>now()-interval '45 minutes' AS healthy FROM campaign_mail.scheduler_health WHERE singleton=true")
   ]);
-  return {metrics:{...metrics.rows[0],remaining:Math.max(0,cap-metrics.rows[0].attempts)},campaigns:campaigns.rows,audience:audience.rows,tests:tests.rows};
+  return {metrics:{...metrics.rows[0],remaining:Math.max(0,cap-metrics.rows[0].attempts)},campaigns:campaigns.rows,history:history.rows,activeTotal:counts.rows[0].active,historyTotal:counts.rows[0].historic,audience:audience.rows,tests:tests.rows,schedulerHealthy:Boolean(health.rows[0]?.healthy),schedulerLastSeen:health.rows[0]?.last_seen??null};
 }
 export async function importAudience(raw:string,source:string) {
   const db=getRuntime();if(!db)throw new Error('Campaign storage unavailable');
@@ -63,7 +77,7 @@ export async function saveRuntimeDraft(subject:string,body:string,id?:string,att
   return String(result.rows[0].id);
 }
 export async function approveCampaign(id:string,emails:string[],start:Date,actor:string) {
-  const db=getRuntime(); if(!db||!config().live)throw new Error('Live delivery disabled');
+  const db=getRuntime(); if(!db||!config().live||!await schedulerIsHealthy(db))throw new Error('Live delivery disabled or scheduler unavailable');
   if(!emails.length||emails.length>cap)throw new Error('Select recipients');
   const client=await db.connect();
   try {
@@ -81,7 +95,7 @@ export async function approveCampaign(id:string,emails:string[],start:Date,actor
 export async function transition(id:string,action:string) {
   const db=getRuntime();if(!db)throw new Error('Campaign storage unavailable');
   if(action==='pause') await db.query("UPDATE campaign_mail.campaigns SET state='paused' WHERE id=$1 AND state='approved'",[id]);
-  else if(action==='resume'&&config().live) await db.query("UPDATE campaign_mail.campaigns SET state='approved' WHERE id=$1 AND state='paused'",[id]);
+  else if(action==='resume'&&config().live&&await schedulerIsHealthy(db)) await db.query("UPDATE campaign_mail.campaigns SET state='approved' WHERE id=$1 AND state='paused'",[id]);
   else if(action==='stop') await db.query(`WITH stopped AS (UPDATE campaign_mail.campaigns SET state='stopped' WHERE id=$1 AND state IN ('approved','paused') RETURNING id)
     UPDATE campaign_mail.queue SET state='skipped',reason='campaign_stopped',finished_at=now() WHERE campaign_id IN (SELECT id FROM stopped) AND state='queued'`,[id]);
   else if(action==='resolve') await db.query("UPDATE campaign_mail.queue SET state='failed',finished_at=now(),reason='operator_closed_unknown' WHERE campaign_id=$1 AND state='review'",[id]);
