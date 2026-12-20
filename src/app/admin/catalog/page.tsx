@@ -1,7 +1,9 @@
 import './course-detail.css';
+import CourseListReturn from '../../../components/admin/course-list-return';
+import LinkPending from '../../../components/lms/link-pending';
 import WebsiteContentDirectory from './website-content-directory';
 import {adminBatchInventoryHref} from '../../../lib/admin-batch-navigation';
-import Link from 'next/link';import {redirect} from 'next/navigation';import {admin} from '../../../lib/admin';import {getAllCourses} from '../../../lib/catalog';import {archiveCourse,restoreCourse} from './actions';import CourseEditor from '../../../components/admin/course-editor';import {ActionForm} from '../../../components/admin/action-form';import {PageHeading,PublicLink} from '../../../components/admin/ui';import PortalDialog from '../../../components/lms/portal-dialog';import type {ListParams} from '../../../lib/portal-list-model';import {GraduationCap,ChevronDown,ChevronRight,ArrowLeft} from 'lucide-react';
+import Link from 'next/link';import {redirect} from 'next/navigation';import {admin} from '../../../lib/admin';import {getAllCourses} from '../../../lib/catalog';import {archiveCourse,restoreCourse} from './actions';import CourseEditor from '../../../components/admin/course-editor';import {ActionForm} from '../../../components/admin/action-form';import {PageHeading,PublicLink} from '../../../components/admin/ui';import PortalDialog from '../../../components/lms/portal-dialog';import type {ListParams} from '../../../lib/portal-list-model';import {GraduationCap,ChevronDown,ChevronRight} from 'lucide-react';
 export const dynamic='force-dynamic';
 function CoursePageHeading({title,description,children}:{title:string;description:string;children:React.ReactNode}){
  return <header className="aw-heading sq-course-page-heading">
@@ -13,7 +15,7 @@ export default async function Page({searchParams}:{searchParams:Promise<ListPara
  const allCourses=await getAllCourses(),selected=allCourses.find(c=>c.slug===p.course);
  if(selected)return <div className="sq-admin-course-detail">
   <nav className="sq-course-back" aria-label="Course navigation">
-   <Link className="aw-secondary" href={{pathname:'/admin/catalog',query:{view:'courses'}}}><ArrowLeft size={16} aria-hidden="true"/> All courses</Link>
+   <CourseListReturn/>
   </nav>
   <CoursePageHeading title={selected.title} description={selected.archived?"Archived training course":"Course information and curriculum"}>
    {!selected.archived&&<PublicLink href={'/courses/'+selected.slug} label="View public course"/>}
@@ -42,5 +44,5 @@ export default async function Page({searchParams}:{searchParams:Promise<ListPara
   </section>
  </div>;
  const courses=allCourses.filter(c=>!c.archived);
- return <><CoursePageHeading title="Courses & curriculum" description="Manage courses and curriculum information displayed on your public website."><PublicLink href="/courses" label="View courses"/><PortalDialog primary label="Add course" title="Add a training course" description="Create the course information and curriculum. Saved courses appear on the public website." className="sq-course-editor-dialog" wide><CourseEditor/></PortalDialog></CoursePageHeading><section className="aw-card"><div className="aw-card-head"><div><h2>Training programs</h2><p>{courses.length} courses · {courses.reduce((sum,c)=>sum+c.modules.length,0)} modules</p></div></div><div className="sq-catalog-links">{allCourses.map(c=><Link className="sq-catalog-link" key={c.slug} href={'/admin/catalog?'+new URLSearchParams({view:'courses',course:c.slug})}><span className="aw-short-icon"><GraduationCap size={22}/></span><div><strong>{c.title}</strong><small>{c.archived?'Archived · ':''}{c.modules.length} modules · {c.mode}{c.duration?' · '+c.duration:''}</small></div><ChevronRight size={18}/></Link>)}</div></section></>
+ return <><CoursePageHeading title="Courses & curriculum" description="Manage courses and curriculum information displayed on your public website."><PublicLink href="/courses" label="View courses"/><PortalDialog primary label="Add course" title="Add a training course" description="Create the course information and curriculum. Saved courses appear on the public website." className="sq-course-editor-dialog" wide><CourseEditor/></PortalDialog></CoursePageHeading><section className="aw-card"><div className="aw-card-head"><div><h2>Training programs</h2><p>{courses.length} courses · {courses.reduce((sum,c)=>sum+c.modules.length,0)} modules</p></div></div><div className="sq-catalog-links">{allCourses.map(c=><Link className="sq-catalog-link" key={c.slug} href={'/admin/catalog?'+new URLSearchParams({view:'courses',course:c.slug})}><span className="aw-short-icon"><GraduationCap size={22}/></span><div><strong>{c.title}</strong><small>{c.archived?'Archived · ':''}{c.modules.length} modules · {c.mode}{c.duration?' · '+c.duration:''}</small></div><LinkPending/><ChevronRight size={18}/></Link>)}</div></section></>
 }
