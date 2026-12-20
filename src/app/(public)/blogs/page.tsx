@@ -1,3 +1,6 @@
+import Image from 'next/image';
+import {blogCoverPath} from '../../../lib/blog-cover-policy';
+import {getLandingCopy} from '../../../lib/catalog';
 import type {Metadata} from 'next';
 import Link from 'next/link';
 import {ArrowUpRight,BookOpen,CalendarDays} from 'lucide-react';
@@ -36,11 +39,11 @@ export async function generateMetadata({searchParams}:Props):Promise<Metadata>{
 
 export default async function Page({searchParams}:Props){
   const {category,page}=archiveSelection(await searchParams);
-  const {posts,total}=await publishedPosts(category,page);
+  const [{posts,total},copy]=await Promise.all([publishedPosts(category,page),getLandingCopy()]);
   const archivePath=blogArchiveHref(category,page);
   const archiveCrumbs=[{name:'Home',path:'/'},{name:'Blogs',path:'/blogs'},...(category?[{name:category,path:blogArchiveHref(category)}]:[]),...(page>1?[{name:'Page '+page,path:archivePath}]:[])];
   return <>
-    <InnerHero label="Blogs & insights" title="Ideas that advance your design journey." description={archiveDescription} breadcrumbs={archiveCrumbs}>
+    <InnerHero label="Blogs & insights" title={copy.blogsHeading} description={copy.blogsIntroduction} breadcrumbs={archiveCrumbs}>
       <div className="inner-callout"><BookOpen size={38}/><h3>Learn beyond the classroom.</h3><p>Technical perspectives and learning resources for aspiring VLSI engineers.</p></div>
     </InnerHero>
     <section className="wrap section">
@@ -56,7 +59,7 @@ export default async function Page({searchParams}:Props){
       </nav>
       <div className="blog-results">
         {posts.length?<div className="blog-grid">{posts.map(p=>
-          <Link className="blog-card" href={'/blogs/'+p.slug} key={p.slug}><Art slug={p.cover}/>
+          <Link className="blog-card" href={'/blogs/'+p.slug} key={p.slug}><>{p.has_custom_cover?<Image className="sq-blog-custom-cover" src={blogCoverPath(p.slug)} alt="" width={960} height={540} unoptimized/>:<Art slug={p.cover}/>}</>
             <div className="blog-card-body"><span className="eyebrow">{p.category}</span><h3>{p.title}</h3><p>{p.excerpt}</p>
               <div className="blog-card-bottom"><span><CalendarDays size={15}/>{formatDate(p.published_at)}</span><span className="textlink">Read article <ArrowUpRight size={17}/></span></div>
             </div>

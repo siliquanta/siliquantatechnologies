@@ -5,3 +5,5 @@
 .blog-link-pending[data-pending]{opacity:.6;transition:opacity .12s ease .18s}
 .blog-results{min-height:240px}
 @media(prefers-reduced-motion:reduce){.blog-link-pending{transition:none!important}}
+
+.sq-blog-custom-cover{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:inherit}

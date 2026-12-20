@@ -1,0 +1,17 @@
+.sq-portal .sq-finance-ledger{max-width:100%;overflow-x:auto}
+.sq-portal .sq-finance-ledger-table{width:100%;border-collapse:collapse;font-size:13px;color:var(--sq-ink)}
+.sq-portal .sq-finance-ledger-table :is(th,td){text-align:left;vertical-align:top;padding:10px 8px;border-bottom:1px solid var(--sq-border);overflow-wrap:anywhere}
+.sq-portal .sq-finance-ledger-table th{background:var(--sq-raised);color:var(--sq-muted);font-weight:650}
+.sq-portal .sq-finance-ledger-table td p{margin:5px 0 0;white-space:pre-wrap}
+.sq-portal .sq-finance-transaction-actions summary{cursor:pointer;color:var(--sq-link);padding:3px 0;min-height:28px}
+.sq-portal .sq-finance-ledger-table .lms-form{margin-top:8px}
+.sq-portal .sq-ledger-mobile-label{display:none}
+@media(max-width:760px){
+ .sq-portal .sq-finance-ledger-table,.sq-portal .sq-finance-ledger-table tbody{display:block}
+ .sq-portal .sq-finance-ledger-table thead{position:absolute;width:1px;height:1px;margin:-1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+ .sq-portal .sq-finance-ledger-table tbody tr{display:block;border:1px solid var(--sq-border);border-radius:10px;padding:8px;margin:8px 0}
+ .sq-portal .sq-finance-ledger-table td{display:grid;grid-template-columns:minmax(72px,.6fr) minmax(0,1fr);gap:8px;padding:6px;border:0}
+ .sq-portal .sq-finance-ledger-table td:last-child{grid-template-columns:minmax(0,1fr)}
+ .sq-portal .sq-finance-ledger-table td>div{min-width:0}
+ .sq-portal .sq-ledger-mobile-label{display:block;color:var(--sq-muted);font-weight:600}
+}

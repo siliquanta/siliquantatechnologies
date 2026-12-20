@@ -63,3 +63,65 @@
 .sq-portal .sq-lead-note-history{max-height:340px;gap:12px;padding:8px 0 16px}.sq-portal .sq-lead-note-history article{border:1px solid var(--sq-border);border-left:3px solid var(--sq-link);border-radius:10px;padding:14px 16px;background:var(--sq-raised)}.sq-portal .sq-lead-note-history time{font-size:13px;font-weight:600}.sq-portal .sq-lead-note-history article p{font-size:15px;line-height:1.65;color:var(--sq-ink);margin:8px 0 0}
 
 .sq-portal .sq-add-lead-note{grid-column:1/-1}.sq-portal .sq-add-lead textarea{resize:none;min-height:88px;max-height:88px;overflow:auto}.sq-portal .sq-add-lead .business-form-grid>label{position:relative;min-width:0}.sq-portal .sq-add-lead .lms-form-footer{justify-content:flex-end}
+
+.sq-portal .sq-lead-name{color:var(--sq-link);font-weight:600;text-underline-offset:3px}
+.sq-portal .sq-lead-name:hover{text-decoration:underline}
+
+/* The dedicated page scrolls with the workspace, not a nested panel. */
+.sq-portal .sq-lead-editor.sq-lead-detail{display:block}
+.sq-portal .sq-lead-page-heading h1{overflow-wrap:anywhere}
+.sq-portal .sq-lead-back{display:inline-flex;align-items:center;gap:7px;min-height:44px}
+.sq-portal .sq-lead-detail .sq-lead-scroll{overflow:visible;overscroll-behavior:auto;border:1px solid var(--sq-border);border-radius:12px;background:var(--sq-surface)}
+.sq-portal .sq-lead-detail .lms-form{width:100%;max-width:none;min-width:0;margin:0;padding:0;background:none}
+.sq-portal .sq-lead-detail .sq-lead-note-history{max-height:none;overflow:visible}
+.sq-portal .sq-lead-detail .sq-lead-footer{margin-top:12px;border:1px solid var(--sq-border);border-radius:12px}
+/* SQ-02: use the page width for fields, keeping the legacy dialogs untouched. */
+.sq-portal .sq-lead-detail{container-type:inline-size}
+.sq-portal .sq-lead-page-heading{flex-wrap:wrap;gap:12px}
+.sq-portal .sq-lead-page-heading>div{min-width:0}
+.sq-portal .sq-lead-page-heading .sq-lead-admission-status{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin:8px 0 0}
+.sq-portal .sq-lead-admission-status strong{padding:3px 9px;border-radius:999px;background:var(--sq-blue-bg);color:var(--sq-link);font-weight:650}
+.sq-portal .sq-lead-detail .sq-lead-page-actions{border-bottom:1px solid var(--sq-border);padding-bottom:14px}
+.sq-portal .sq-lead-detail .sq-lead-grid{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:clamp(16px,3cqi,32px)}
+.sq-portal .sq-lead-detail .sq-lead-grouped-fields,.sq-portal .sq-lead-detail .sq-lead-course-fields{display:grid;gap:12px;min-width:0}
+.sq-portal .sq-lead-detail .sq-lead-course-fields{padding-top:14px;border-top:1px solid var(--sq-border)}
+.sq-portal .sq-lead-detail .sq-lead-person-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;min-width:0}
+.sq-portal .sq-lead-detail .sq-lead-wide-field{grid-column:1/-1;min-width:0}
+.sq-portal .sq-lead-full-email{margin-top:4px;color:var(--sq-muted);font-size:12px}
+.sq-portal .sq-lead-full-email summary{width:fit-content;cursor:pointer;color:var(--sq-link);padding:5px 0}
+.sq-portal .sq-lead-full-email p{margin:4px 0 0;overflow-wrap:anywhere;user-select:text}
+.sq-portal .sq-lead-archived-details{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0}
+.sq-portal .sq-lead-archived-details dt{color:var(--sq-muted);font-size:12px}
+.sq-portal .sq-lead-archived-details dd{margin:4px 0 0;overflow-wrap:anywhere}
+@container (max-width:760px){
+ .sq-portal .sq-lead-detail .sq-lead-grid{grid-template-columns:minmax(0,1fr)}
+ .sq-portal .sq-lead-detail .sq-lead-followup{border-left:0;padding-left:0;border-top:1px solid var(--sq-border);padding-top:18px}
+}
+@container (max-width:440px){
+ .sq-portal .sq-lead-detail .sq-lead-person-fields,.sq-portal .sq-lead-archived-details{grid-template-columns:minmax(0,1fr)}
+}
+
+/* Keep the follow-up dialog separate from the lead profile form. */
+.sq-portal .sq-lead-header-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sq-portal .sq-lead-header-actions button{min-height:44px}
+.sq-portal .sq-lead-followup-message:empty{margin:0}
+.sq-portal .sq-lead-followup-message:not(:empty){margin:0 0 12px;color:var(--sq-green)}
+.sq-portal .sq-lead-detail .sq-lead-followup-dialog .lms-form{margin:0}
+.sq-portal .sq-lead-followup-summary{display:grid;gap:8px;margin:0;color:var(--sq-ink)}
+.sq-portal .sq-lead-followup-summary div{display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:space-between}
+.sq-portal .sq-lead-followup-summary dt{color:var(--sq-muted)}
+.sq-portal .sq-lead-followup-summary dd{margin:0;overflow-wrap:anywhere}
+
+/* Dedicated, paged follow-up history; no inner scrolling. */
+.sq-portal .sq-lead-history-section{margin-top:18px;padding:clamp(14px,2vw,24px);border:1px solid var(--sq-border);border-radius:12px;background:var(--sq-surface);min-width:0;scroll-margin-top:80px}
+.sq-portal .sq-lead-history-heading h2{display:flex;align-items:center;gap:8px;margin:0;font-size:18px;color:var(--sq-ink)}
+.sq-portal .sq-lead-history-heading h2 svg{flex:none;color:var(--sq-link)}
+.sq-portal .sq-lead-history-heading p,.sq-portal .sq-lead-history-empty{color:var(--sq-muted);font-size:13px;margin:7px 0 0}
+.sq-portal .sq-lead-history-entries{display:grid;gap:8px;list-style:none;padding:0;margin:12px 0 0}
+.sq-portal .sq-lead-history-entries li{min-width:0}
+.sq-portal .sq-lead-history-entries article{display:grid;gap:5px;border-bottom:1px solid var(--sq-border);padding:9px 0 12px;min-width:0}
+.sq-portal .sq-lead-history-entries article header{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12px;color:var(--sq-muted);overflow-wrap:anywhere}
+.sq-portal .sq-lead-history-entries time{font-weight:600}
+.sq-portal .sq-lead-history-entries article p{margin:0;color:var(--sq-ink);line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.sq-portal .sq-lead-history-nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.sq-portal .sq-lead-history-nav a{display:inline-flex;align-items:center;gap:5px;min-height:44px}

@@ -6,3 +6,14 @@
 .lms-class-join{display:grid;gap:10px;margin:12px 0;justify-items:start}.lms-class-label{display:inline-flex;align-items:center;gap:7px;color:inherit;font-size:13px;font-weight:700}.lms-schedule-actions{display:grid;gap:12px;margin:15px 0}.lms-schedule-actions>details{border:1px solid #dce3ed;border-radius:12px;padding:14px}.lms-schedule-actions summary{cursor:pointer;font-weight:650}.lms-switch-account{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-size:12px;border:1px solid #dce3ed;border-radius:8px;padding:7px 10px;background:white;color:#14213a;cursor:pointer}@media(max-width:600px){.lms-switch-account{font-size:11px;padding:6px}.lms-switch-account svg{display:none}}
 
 .lms-schedule-notices{margin-bottom:18px;border-left:4px solid #5036a5}.lms-schedule-notices>div{padding:10px 0;border-bottom:1px solid #dce3ed}.lms-schedule-notices p{font-size:14px;margin:6px 0}.lms-schedule-notices .st-secondary{margin-top:12px}
+
+.sq-portal .sq-finance-back{display:inline-flex;align-items:center;gap:6px;margin-bottom:10px;min-height:44px}
+
+.sq-portal .sq-finance-payment-entry{display:grid;gap:6px;justify-items:start;flex:none}
+.sq-portal .sq-finance-payment-entry>.button{min-height:44px}
+.sq-portal .sq-finance-payment-status{font-size:13px;color:var(--sq-green)}
+.sq-portal .sq-finance-payment-status:empty{height:0;margin-top:-6px}
+
+.sq-portal .sq-finance-agreement{border:1px solid var(--sq-border);border-radius:10px;padding:10px 12px;margin-bottom:14px;min-width:0}
+.sq-portal .sq-finance-agreement summary{cursor:pointer;font-weight:650;color:var(--sq-ink)}
+.sq-portal .sq-finance-offline-payment h3{margin:0 0 6px}

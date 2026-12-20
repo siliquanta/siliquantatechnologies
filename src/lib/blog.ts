@@ -7,8 +7,8 @@ export type BlogCategory=(typeof categories)[number];
 export const covers=['physical-design','design-verification','analog-layout','practice'] as const;
 export const blogPageSize=12;
 
-export type Post={id:string;slug:string;title:string;excerpt:string;body:string;category:string;cover:string;status:string;published_at:string|null;updated_at:string;version:number;author_name?:string;author_role?:string;reviewer_name?:string;reviewed_at?:string|null;references?:string;review_required?:boolean};
-export type PostSummary=Pick<Post,'id'|'slug'|'title'|'excerpt'|'category'|'cover'|'published_at'|'updated_at'>;
+export type Post={id:string;slug:string;title:string;excerpt:string;body:string;category:string;cover:string;status:string;published_at:string|null;updated_at:string;version:number;author_name?:string;author_role?:string;reviewer_name?:string;reviewed_at?:string|null;references?:string;review_required?:boolean;has_custom_cover?:boolean};
+export type PostSummary=Pick<Post,'id'|'slug'|'title'|'excerpt'|'category'|'cover'|'has_custom_cover'|'published_at'|'updated_at'>;
 
 export function blogArchiveHref(category='',page=1){
   const q=new URLSearchParams();
@@ -44,11 +44,11 @@ export const publishedPosts=cache(async function publishedPosts(category='',page
   // Store the posts and total together so pagination never mixes two snapshots.
   const [row]=await sql`
     WITH matching AS MATERIALIZED (
-      SELECT id,slug,title,excerpt,category,cover,published_at,updated_at
+      SELECT id,slug,title,excerpt,category,cover,published_at,updated_at,EXISTS(SELECT 1 FROM siliquanta.blog_custom_covers c WHERE c.post_id=blog_posts.id AND c.image_data IS NOT NULL) AS has_custom_cover
       FROM siliquanta.blog_posts
       WHERE status='published' AND published_at<=now() AND (${category}='' OR category=${category})
     ), visible AS (
-      SELECT id::text AS id,slug,title,excerpt,category,cover,published_at::text AS published_at,updated_at::text AS updated_at,
+      SELECT id::text AS id,slug,title,excerpt,category,cover,has_custom_cover,published_at::text AS published_at,updated_at::text AS updated_at,
              id AS sort_id,published_at AS sort_date
       FROM matching ORDER BY published_at DESC,id DESC
       LIMIT ${blogPageSize} OFFSET ${(page-1)*blogPageSize}
@@ -63,7 +63,7 @@ export const publishedPost=cache(async function publishedPost(slug:string):Promi
   if(!(/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)))return null;
   if(!process.env.DATABASE_URL)return (await previewPosts()).find(post=>post.slug===slug)||null;
   const sql=db();
-  const rows=await sql`SELECT id::text,slug,title,excerpt,body,category,cover,published_at::text,updated_at::text,author_name,author_role,reviewer_name,reviewed_at::text,references_text AS references FROM siliquanta.blog_posts WHERE slug=${slug} AND status='published' AND published_at<=now() LIMIT 1`;
+  const rows=await sql`SELECT id::text,slug,title,excerpt,body,category,cover,published_at::text,updated_at::text,author_name,author_role,reviewer_name,reviewed_at::text,references_text AS references,EXISTS(SELECT 1 FROM siliquanta.blog_custom_covers c WHERE c.post_id=blog_posts.id AND c.image_data IS NOT NULL) AS has_custom_cover FROM siliquanta.blog_posts WHERE slug=${slug} AND status='published' AND published_at<=now() LIMIT 1`;
   return (rows[0] as Post)||null;
 });
 export async function blogSitemap(){
