@@ -42,3 +42,10 @@ test('real runtime transaction on isolated database: import, approval gate, sign
  env.VERCEL_ENV='preview';assert.equal(await exports.readState(),null);
  }finally{await db.close()}
 });
+test('single simulated test validates recipient, approval, template/media and leaves campaign state untouched',()=>{
+ const {simulateTestMessage}=require('../src/lib/whatsapp-campaign/test-message.ts');
+ const s=init(),before=JSON.stringify(s);
+ const input={phone:'9000000001',body:'Synthetic test',confirmed:true,media:null,template:null};
+ const r=simulateTestMessage(input,true);assert.deepEqual(r,{phone:'+919000000001',state:'simulated',actualSent:0,costPaise:0});
+ assert.equal(JSON.stringify(s),before);assert.throws(()=>simulateTestMessage(input,false));assert.throws(()=>simulateTestMessage({...input,confirmed:false},true));assert.throws(()=>simulateTestMessage({...input,phone:'9000000001,9000000002'},true));assert.throws(()=>simulateTestMessage({...input,template:m.demoTemplates[1]},true));assert.throws(()=>simulateTestMessage({...input,body:''},true));
+});
