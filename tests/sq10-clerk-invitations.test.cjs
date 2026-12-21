@@ -92,7 +92,7 @@ test('SQ-10: test-only Clerk invitations preserve local access and fail closed',
   assert.deepEqual(rows.map(r=>[r.state,r.sent_at,r.attempts]),[['pending',null,1],['revoked',null,1],['pending',null,0]]);
   // Hosted mode must leave all older rows alone and permit only explicit admin sends.
   delete env.PORTAL_CLERK_INVITATIONS_LOCAL;
-  env.VERCEL='1';env.VERCEL_ENV='production';env.CLERK_SECRET_KEY='sk_live_fixture';
+  env.VERCEL='1';env.VERCEL_ENV='production';env.CLERK_SECRET_KEY='sk_test_fixture';env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY='pk_test_fixture';
   env.PORTAL_INVITATION_ORIGIN='https://www.siliquantatechnologies.com';
   env.PORTAL_CLERK_INVITATION_NOT_BEFORE=new Date(Date.now()-60_000).toISOString();
   await pg.exec(`
@@ -103,6 +103,10 @@ test('SQ-10: test-only Clerk invitations preserve local access and fail closed',
     INSERT INTO siliquanta.portal_invitations(id,role,email,batch_id,created_at) VALUES
      (11,'student','new-student@example.invalid',1,now()),(12,'student','old-student@example.invalid',1,now()-interval '2 days'),
      (13,'trainer','new-trainer@example.invalid',1,now());`);
+  assert.equal(await deliver('11'),'pending','hosted development keys need explicit opt-in');
+  env.PORTAL_CLERK_HOSTED_TEST='1';
+  env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY='pk_live_fixture';assert.equal(await deliver('11'),'pending','mismatched key prefixes are blocked');
+  env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY='pk_test_fixture';
   assert.equal(await deliver('12'),'pending','older invitation stays untouched');
   assert.equal(await deliver('11','scheduled'),'pending','scheduler cannot send Clerk invitations');
   assert.equal(requests.length,3);

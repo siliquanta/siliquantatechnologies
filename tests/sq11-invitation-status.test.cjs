@@ -50,14 +50,14 @@ test('SQ-11: only shows a retry when the existing sender can attempt it',()=>{
 
 test('SQ-11: view honors SQ-09 production cutoff, fail-closed config and preview allowlist',()=>{
  const email='student@example.invalid',env={VERCEL_ENV:'production',PORTAL_INVITATIONS_ENABLED:'1',
-  RESEND_API_KEY:'fixture',PORTAL_INVITATION_FROM:'Fixture <sender@example.invalid>',PORTAL_INVITATION_ORIGIN:'https://example.invalid',PORTAL_INVITATION_NOT_BEFORE:at(-minute)};
+  CLERK_SECRET_KEY:'sk_test_fixture',NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY:'pk_test_fixture',PORTAL_CLERK_HOSTED_TEST:'1',PORTAL_INVITATION_ORIGIN:'https://www.siliquantatechnologies.com',PORTAL_CLERK_INVITATION_NOT_BEFORE:at(-minute)};
  const {portalInvitationDeliveryHold:hold}=load('src/lib/portal-invitations.ts',
   {'server-only':{},'./db':{db(){assert.fail('Status must never access the database or provider');}}},{process:{env}});
  assert.match(hold(email,at(-minute-1),now),/predates/);
  assert.equal(hold(email,at(-minute),now),null);
- env.PORTAL_INVITATION_NOT_BEFORE=at(1);
+ env.PORTAL_CLERK_INVITATION_NOT_BEFORE=at(1);
  assert.match(hold(email,at(0),now),/disabled/);
- env.VERCEL_ENV='preview';env.PORTAL_INVITATION_TEST_EMAILS='other@example.invalid';
+ env.VERCEL_ENV='preview';env.PORTAL_CLERK_INVITATIONS_LOCAL='1';env.PORTAL_INVITATION_ORIGIN='http://localhost:3000';env.PORTAL_INVITATION_TEST_EMAILS='other@example.invalid';
  assert.match(hold(email,at(0),now),/test email list/);
  env.PORTAL_INVITATION_TEST_EMAILS=' STUDENT@example.invalid ';
  assert.equal(hold(email,at(0),now),null);

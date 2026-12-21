@@ -11,7 +11,9 @@ export function clerkInvitationLocalMode(){
 }
 
 function canUseClerkInvitation(){
- return clerkInvitationLocalMode()||(process.env.VERCEL_ENV==='production'&&process.env.CLERK_SECRET_KEY?.startsWith('sk_live_')===true);
+ return clerkInvitationLocalMode()||(process.env.VERCEL_ENV==='production'&&(
+  (process.env.CLERK_SECRET_KEY?.startsWith('sk_live_')===true&&process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY?.startsWith('pk_live_')===true)||
+  (process.env.PORTAL_CLERK_HOSTED_TEST==='1'&&process.env.CLERK_SECRET_KEY?.startsWith('sk_test_')===true&&process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY?.startsWith('pk_test_')===true)));
 }
 
 export async function prepareClerkPortalInvitation(row:{
