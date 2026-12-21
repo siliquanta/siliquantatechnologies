@@ -2,7 +2,9 @@
 import { redirect } from 'next/navigation';
 import { admin } from '../../../lib/admin';
 import { saveCampaignDraft } from '../../../lib/campaign-drafts/database';
-import { approveCampaign,config,getRuntime,importAudience,saveRuntimeDraft,transition } from '../../../lib/campaign-drafts/runtime';
+import { approveCampaign,config,getRuntime,importAudience,saveRuntimeDraft,transition,readDraftBranding } from '../../../lib/campaign-drafts/runtime';
+import {validateBranding} from '../../../lib/campaign-drafts/image-validation';
+import {validBranding} from '../../../lib/campaign-drafts/branded-template';
 import { sendTest } from '../../../lib/campaign-drafts/delivery';
 import { parseRecipients,parseSchedule } from '../../../lib/campaign-drafts/validation';
 const field=(f:FormData,key:string)=>String(f.get(key)||'');
@@ -19,9 +21,11 @@ export async function executeCampaignAction(form:FormData){
   const action=field(form,'action'),id=field(form,'id');
   let result='failed';
   try{
+    if(field(form,'brandingPending')==='yes')throw Error('Branding not ready');
     if(action==='save'){
-      if(getRuntime())await saveRuntimeDraft(field(form,'subject'),field(form,'body'),id||undefined,await pdf(form));
-      else if(id||await pdf(form)||!await saveCampaignDraft(field(form,'subject'),field(form,'body')))throw Error();
+      const branding=form.has('branding')?await validateBranding(field(form,'branding')):undefined;
+      if(getRuntime())await saveRuntimeDraft(field(form,'subject'),field(form,'body'),id||undefined,await pdf(form),branding);
+      else if(branding||id||await pdf(form)||!await saveCampaignDraft(field(form,'subject'),field(form,'body')))throw Error();
       result='saved';
     }else if(action==='import'){
       if(field(form,'consent')!=='yes')throw Error();
@@ -32,7 +36,7 @@ export async function executeCampaignAction(form:FormData){
       await approveCampaign(id,emails,parseSchedule(field(form,'schedule')),actor.email);result='approved';
     }else if(action==='test'){
       if(field(form,'confirmTest')!=='yes')throw Error();
-      result='test-'+await sendTest(field(form,'testEmail'),field(form,'subject'),field(form,'body'),(await pdf(form))??undefined);
+      result='test-'+await sendTest(field(form,'testEmail'),field(form,'subject'),field(form,'body'),(await pdf(form))??undefined,await validateBranding(field(form,'branding')));
     }else if(['pause','resume','stop','resolve'].includes(action)&&/^\d+$/.test(id)){
       if(['stop','resolve'].includes(action)&&field(form,'confirm')!=='yes')throw Error();
       await transition(id,action);result='updated';
@@ -46,3 +50,9 @@ export async function campaignAction(form:FormData){
 }
 // Backward compatibility with an older cached form.
 export async function saveDraftAction(form:FormData){form.set('action','save');return campaignAction(form)}
+
+export async function getDraftBrandingAction(id:string){
+  if(!await admin())return {ok:false as const};
+  try{const value=await readDraftBranding(id);if(value!==null&&!validBranding(value))return {ok:false as const};return {ok:true as const,value};}
+  catch{return {ok:false as const};}
+}

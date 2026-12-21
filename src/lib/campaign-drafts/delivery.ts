@@ -2,6 +2,8 @@ import 'server-only';
 import nodemailer from 'nodemailer';
 import {config,getRuntime,hashToken,sender,tokenFor} from './runtime';
 import {normalizeEmail,validMessage} from './validation';
+import {formatCampaignMessage} from './message-format';
+import type {Branding} from './branded-template';
 import {CAMPAIGN_ATTEMPT_CAP as cap,CAMPAIGN_GAP_SECONDS as gap} from './batch';
 type Outcome={state:'accepted'|'failed'|'review'|'queued';reason:string};
 function classify(error:unknown):Outcome {
@@ -11,25 +13,24 @@ function classify(error:unknown):Outcome {
   if(e.responseCode&&e.responseCode>=500&&e.responseCode<600)return {state:'failed',reason:e.command==='RCPT TO'?'recipient_rejected':'smtp_rejected'};
   return {state:'review',reason:'unknown_outcome'};
 }
-async function deliver(email:string,subject:string,body:string,test=false,attachment?:Buffer):Promise<Outcome> {
+async function deliver(email:string,subject:string,body:string,test=false,attachment?:Buffer,branding?:Branding|null):Promise<Outcome> {
   const transport=nodemailer.createTransport({host:'smtp.hostinger.com',port:465,secure:true,
     auth:{user:sender,pass:process.env.CAMPAIGN_SMTP_PASSWORD},connectionTimeout:8000,greetingTimeout:8000,socketTimeout:15000,
     tls:{minVersion:'TLSv1.2',rejectUnauthorized:true},disableFileAccess:true,disableUrlAccess:true});
   const link='https://www.siliquantatechnologies.com/api/campaign-unsubscribe?token='+tokenFor(email);
   try{
     const info=await transport.sendMail({from:{name:'SiliQuanta Technologies',address:sender},replyTo:sender,to:email,
-      subject:test?'[TEST] '+subject:subject,...(attachment?{attachments:[{filename:'SiliQuanta-brochure.pdf',content:attachment,contentType:'application/pdf'}]}:{}),text:body+(test?'\n\nThis is a delivery test.':'\n\nUnsubscribe from marketing emails: '+link),
-      ...(test?{}:{headers:{'List-Unsubscribe':'<'+link+'>','List-Unsubscribe-Post':'List-Unsubscribe=One-Click'}})});
+      subject:test?'[TEST] '+subject:subject,...formatCampaignMessage(body,link,test,attachment,branding)});
     return info.accepted.length===1?{state:'accepted',reason:'smtp_accepted'}:{state:'review',reason:'unknown_outcome'};
   }catch(e){return classify(e)}finally{transport.close()}
 }
-export async function sendTest(emailRaw:string,subject:string,body:string,attachment?:Buffer) {
+export async function sendTest(emailRaw:string,subject:string,body:string,attachment?:Buffer,branding?:Branding|null) {
   const email=normalizeEmail(emailRaw);
   if(!config().test||!email||!validMessage(subject,body))throw new Error('Test not configured or invalid recipient/message');
   const db=getRuntime();if(!db)throw new Error('Storage unavailable');
   const reserved=await db.query('SELECT campaign_mail.reserve_test($1,$2,$3) id',[email,cap,gap]);
   const id=reserved.rows[0]?.id;if(!id)throw new Error('Quota or throttle reached. Try again shortly.');
-  const outcome=await deliver(email,subject.trim(),body.trim(),true,attachment);
+  const outcome=await deliver(email,subject.trim(),body.trim(),true,attachment,branding);
   await db.query('UPDATE campaign_mail.test_attempts SET state=$2,reason=$3 WHERE id=$1 AND state=\'sending\'',[id,outcome.state==='queued'?'failed':outcome.state,outcome.reason]);
   return outcome.state==='queued'?'failed':outcome.state;
 }
@@ -66,8 +67,9 @@ export async function processOne():Promise<string> {
     await db.query("UPDATE campaign_mail.queue SET state='skipped',reason='suppressed_or_stopped',finished_at=now() WHERE id=$1 AND state='sending'",[job.job_id]);
     return 'skipped';
   }
-  const attachment=(await db.query<{brochure_pdf:Buffer|null}>('SELECT brochure_pdf FROM campaign_mail.campaigns WHERE id=$1',[job.campaign_id])).rows[0]?.brochure_pdf;
-  outcome=await deliver(job.email,job.subject,job.body,false,attachment??undefined);
+  const content=(await db.query<{brochure_pdf:Buffer|null;branding_json:Branding|null}>('SELECT brochure_pdf,branding_json FROM campaign_mail.campaigns WHERE id=$1',[job.campaign_id])).rows[0];
+  if(!content)throw Error('Campaign content unavailable');
+  outcome=await deliver(job.email,job.subject,job.body,false,content.brochure_pdf??undefined,content.branding_json);
   if(outcome.state==='queued'&&job.attempt_no>=4)outcome={state:'failed',reason:'retry_limit'};
   await db.query(`UPDATE campaign_mail.queue SET state=$2,reason=$3,finished_at=CASE WHEN $2='queued' THEN NULL ELSE now() END,
     due_at=CASE WHEN $2='queued' THEN now()+interval '5 minutes' ELSE due_at END WHERE id=$1 AND state='sending' AND attempts=$4`,[job.job_id,outcome.state,outcome.reason,job.attempt_no]);

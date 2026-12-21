@@ -2,6 +2,7 @@ import 'server-only';
 import { Pool } from 'pg';
 import { createHmac, createHash } from 'node:crypto';
 import { validMessage, parseRecipients } from './validation';
+import type {Branding} from './branded-template';
 
 import {CAMPAIGN_ATTEMPT_CAP as cap} from './batch';
 let pool:Pool|undefined;
@@ -33,8 +34,8 @@ async function schedulerIsHealthy(db:Pool) {
   const r=await db.query<{healthy:boolean}>("SELECT last_seen>now()-interval '45 minutes' AS healthy FROM campaign_mail.scheduler_health WHERE singleton=true");
   return Boolean(r.rows[0]?.healthy);
 }
-type CampaignRow={id:string;subject:string;body:string;state:string;start_at:Date;created_at:Date;has_attachment:boolean;total:number;sent:number;failed:number;pending:number;review:number;skipped:number};
-const campaignListSql=`SELECT c.id,c.subject,c.body,c.state,c.start_at,c.created_at,c.brochure_pdf IS NOT NULL has_attachment,
+type CampaignRow={id:string;subject:string;body:string;state:string;start_at:Date;created_at:Date;has_attachment:boolean;has_branding:boolean;total:number;sent:number;failed:number;pending:number;review:number;skipped:number};
+const campaignListSql=`SELECT c.id,c.subject,c.body,c.state,c.start_at,c.created_at,c.brochure_pdf IS NOT NULL has_attachment,c.branding_json IS NOT NULL has_branding,
  count(q.id)::int total,count(q.id) FILTER (WHERE q.state='accepted')::int sent,
  count(q.id) FILTER (WHERE q.state='failed')::int failed,count(q.id) FILTER (WHERE q.state IN ('queued','sending'))::int pending,
  count(q.id) FILTER (WHERE q.state='review')::int review,count(q.id) FILTER (WHERE q.state='skipped')::int skipped
@@ -67,14 +68,21 @@ export async function importAudience(raw:string,source:string) {
     SELECT e,now(),$2,decode(h,'hex') FROM unnest($1::text[],$3::text[]) AS t(e,h)
     WHERE NOT EXISTS(SELECT 1 FROM campaign_mail.suppressions s WHERE s.email=t.e) ON CONFLICT(email) DO NOTHING`,[emails,source.trim(),values]);
 }
-export async function saveRuntimeDraft(subject:string,body:string,id?:string,attachment?:Buffer|null) {
+export async function saveRuntimeDraft(subject:string,body:string,id?:string,attachment?:Buffer|null,branding?:Branding|null) {
   if(!validMessage(subject,body))throw new Error('Invalid message');
   const db=getRuntime();if(!db)throw new Error('Campaign storage unavailable');
   const sha=attachment?createHash('sha256').update(attachment).digest('hex'):null;
-  const result=id?await db.query(`UPDATE campaign_mail.campaigns SET subject=$1,body=$2,brochure_pdf=CASE WHEN $4 THEN $5::bytea ELSE brochure_pdf END,brochure_sha256=CASE WHEN $4 THEN $6 ELSE brochure_sha256 END WHERE id=$3 AND state='draft' RETURNING id`,[subject.trim(),body.trim(),id,attachment!==undefined,attachment??null,sha]):
-  await db.query(`INSERT INTO campaign_mail.campaigns(subject,body,brochure_pdf,brochure_sha256) VALUES($1,$2,$3,$4) RETURNING id`,[subject.trim(),body.trim(),attachment??null,sha]);
+  const result=id?await db.query(`UPDATE campaign_mail.campaigns SET subject=$1,body=$2,brochure_pdf=CASE WHEN $4 THEN $5::bytea ELSE brochure_pdf END,brochure_sha256=CASE WHEN $4 THEN $6 ELSE brochure_sha256 END,branding_json=CASE WHEN $7 THEN $8::jsonb ELSE branding_json END WHERE id=$3 AND state='draft' RETURNING id`,[subject.trim(),body.trim(),id,attachment!==undefined,attachment??null,sha,branding!==undefined,branding?JSON.stringify(branding):null]):
+  await db.query(`INSERT INTO campaign_mail.campaigns(subject,body,brochure_pdf,brochure_sha256,branding_json) VALUES($1,$2,$3,$4,$5::jsonb) RETURNING id`,[subject.trim(),body.trim(),attachment??null,sha,branding?JSON.stringify(branding):null]);
   if(!result.rowCount)throw new Error('Draft unavailable');
   return String(result.rows[0].id);
+}
+export async function readDraftBranding(id:string){
+  if(!/^\d+$/.test(id))throw Error('Invalid draft');
+  const db=getRuntime();if(!db)throw Error('Campaign storage unavailable');
+  const result=await db.query<{branding_json:Branding|null}>("SELECT branding_json FROM campaign_mail.campaigns WHERE id=$1 AND state='draft'",[id]);
+  if(!result.rowCount)throw Error('Draft unavailable');
+  return result.rows[0].branding_json;
 }
 export async function approveCampaign(id:string,emails:string[],start:Date,actor:string) {
   const db=getRuntime(); if(!db||!config().live||!await schedulerIsHealthy(db))throw new Error('Live delivery disabled or scheduler unavailable');

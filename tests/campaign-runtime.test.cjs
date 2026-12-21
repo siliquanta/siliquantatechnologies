@@ -94,3 +94,112 @@ test('time already spent on scheduler heartbeat counts against batch budget',asy
   let calls=0;await runCampaignBatch(async()=>{calls++;return 'accepted';},clock,0);
   assert.equal(calls,0);
 });
+
+function loadTemplateModule(name,cache=new Map()){
+  if(cache.has(name))return cache.get(name);
+  const e={};cache.set(name,e);
+  vm.runInNewContext(ts.transpileModule(readFileSync('src/lib/campaign-drafts/'+name+'.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText,{
+    exports:e,Buffer,URL,require:(m)=>{if(m==='server-only')return {};if(m==='sharp')return require('sharp');if(!m.startsWith('./'))throw Error('Unexpected import');return loadTemplateModule(m.slice(2),cache);}
+  });return e;
+}
+const brand=loadTemplateModule('branded-template');
+const format=loadTemplateModule('message-format').formatCampaignMessage;
+const demoUnsubscribe='https://www.siliquantatechnologies.com/api/campaign-unsubscribe?token='+ 'A'.repeat(43);
+test('approved branded preset produces two inline PNGs, accessible HTML, text fallback and one real unsubscribe URL',()=>{
+  const crypto=require('node:crypto');
+  const mail=format(brand.BRANDED_BODY,demoUnsubscribe,false,undefined,brand.DEFAULT_BRANDING);
+  assert.equal(mail.attachments.length,2);
+  assert.deepEqual(Array.from(mail.attachments,x=>x.cid),[brand.LOGO_CID,brand.BANNER_CID]);
+  for(const a of mail.attachments){
+    assert.equal(a.contentDisposition,'inline');
+    assert.equal(a.contentType,'image/png');
+    assert.equal(a.content.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+    assert.ok(a.content.length<200_000);
+  }
+  assert.equal(crypto.createHash('sha256').update(mail.attachments[0].content).digest('hex'),'8be140c80956cc4df1f00c218d5592983fc4a73c2fbe024d88d0d6e983f5804e');
+  assert.equal(crypto.createHash('sha256').update(mail.attachments[1].content).digest('hex'),'6d2853e7413366b59b160e0e8b643eaf4ffe0527fb6242408087ff52e9053ee0');
+  assert.ok(mail.html.indexOf('cid:'+brand.LOGO_CID)<mail.html.indexOf('cid:'+brand.BANNER_CID));
+  assert.ok(mail.html.indexOf('cid:'+brand.BANNER_CID)<mail.html.indexOf('Hello,'));
+  assert.match(mail.html,/alt="100% Placement Assistance/);
+  assert.equal(mail.html.split(demoUnsubscribe).length,2);
+  assert.equal(mail.text.split(demoUnsubscribe).length,2);
+  assert.equal(mail.headers['List-Unsubscribe'],'<'+demoUnsubscribe+'>');
+  assert.equal(mail.headers['List-Unsubscribe-Post'],'List-Unsubscribe=One-Click');
+  assert.ok(!mail.html.includes('unsubscribe-preview')&&!mail.html.includes('data:image'));
+  assert.throws(()=>format(brand.BRANDED_BODY,'https://evil.example/"><script>',false,undefined,brand.DEFAULT_BRANDING));
+});
+test('plain messages stay plain; edited or injected text never becomes HTML',()=>{
+  for(const body of ['Hello','<script>alert(1)</script>',brand.BRANDED_BODY+'<img onerror=alert(1)>']){
+    const mail=format(body,demoUnsubscribe,false);
+    assert.equal(mail.html,undefined);assert.equal(mail.attachments,undefined);
+    assert.equal(mail.text,body+'\n\nUnsubscribe from marketing emails: '+demoUnsubscribe);
+  }
+  const rich=format('<script>alert(1)</script>\n\nVisit https://www.siliquantatechnologies.com/',demoUnsubscribe,false,undefined,brand.DEFAULT_BRANDING);
+  assert.ok(rich.html.includes('&lt;script&gt;')&&!rich.html.includes('<script>'));
+  assert.ok(rich.html.includes('href="https://www.siliquantatechnologies.com/"'));
+});
+test('test emails retain test notice and omit unsubscribe; optional PDF stays a separate attachment',()=>{
+  const pdf=Buffer.from('%PDF-example\n%%EOF');
+  const mail=format(brand.BRANDED_BODY,demoUnsubscribe,true,pdf,brand.DEFAULT_BRANDING);
+  assert.match(mail.text,/This is a delivery test/);assert.match(mail.html,/This is a delivery test/);
+  assert.equal(mail.headers,undefined);assert.ok(!mail.html.includes(demoUnsubscribe));
+  assert.equal(mail.attachments.length,3);assert.equal(mail.attachments[2].contentType,'application/pdf');
+  assert.equal(mail.attachments[2].content,pdf);
+  assert.match(brand.renderBrandedHtml({kind:'preview-test'},brand.BRANDED_BODY,brand.DEFAULT_BRANDING),/This is a delivery test/);
+});
+test('offline Nodemailer build has multipart related, alternative, both Content-IDs, and optional PDF',async()=>{
+  const smtp=require('nodemailer').createTransport({streamTransport:true,buffer:true,newline:'unix'});
+  const mail=format(brand.BRANDED_BODY,demoUnsubscribe,false,Buffer.from('%PDF-example\n%%EOF'),brand.DEFAULT_BRANDING);
+  const result=await smtp.sendMail({from:'enquiries@siliquantatechnologies.com',to:'synthetic@example.test',subject:'Offline verification',...mail});
+  const mime=result.message.toString();
+  for(const type of ['multipart/alternative','multipart/related','multipart/mixed','image/png','application/pdf'])assert.ok(mime.includes(type),type);
+  assert.ok(mime.includes('Content-ID: <'+brand.LOGO_CID+'>'));assert.ok(mime.includes('Content-ID: <'+brand.BANNER_CID+'>'));
+  assert.equal((mime.match(/Content-Disposition: inline/g)||[]).length,2);
+  assert.ok(mime.includes('List-Unsubscribe-Post: List-Unsubscribe=One-Click'));
+  assert.ok(result.message.length<400000);
+  smtp.close();
+});
+
+test('hybrid mode supports independent logo/banner selection, custom message and safe alternative text',()=>{
+  const newBrand={version:1,logo:null,banner:{...brand.DEFAULT_BRANDING.logo,alt:'New banner "><script>'}};
+  const msg=format('Edited message',demoUnsubscribe,false,undefined,newBrand);
+  assert.equal(msg.attachments.length,1);
+  assert.equal(msg.attachments[0].cid,brand.BANNER_CID);
+  assert.ok(msg.html.includes('Edited message')&&msg.html.includes('&quot;&gt;&lt;script&gt;'));
+  assert.ok(!msg.html.includes('cid:'+brand.LOGO_CID)&&!msg.html.includes('<script>'));
+  assert.ok(msg.text.includes('Edited message'));
+  const noImages=format('HTML without images',demoUnsubscribe,false,undefined,brand.EMPTY_BRANDING);
+  assert.ok(noImages.html.includes('HTML without images'));assert.equal(noImages.attachments,undefined);
+  assert.throws(()=>format('Bad image',demoUnsubscribe,false,undefined,{version:1,logo:{png:'data:image/svg+xml;base64,abcd',alt:'bad'},banner:null}));
+  assert.throws(()=>format('Bad alt',demoUnsubscribe,false,undefined,{version:1,logo:{...brand.DEFAULT_BRANDING.logo,alt:''},banner:null}));
+});
+test('additive hybrid migration preserves old drafts, stores and retrieves images, and survives repeat application',async()=>{
+  const {PGlite}=require('@electric-sql/pglite');const db=new PGlite();
+  try{
+    await db.exec(readFileSync('db/027_campaign_delivery.sql','utf8'));
+    await db.exec("INSERT INTO campaign_mail.campaigns(subject,body) VALUES ('Old','Plain message')");
+    for(let i=0;i<2;i++)await db.exec(readFileSync('db/039_campaign_hybrid_branding.sql','utf8'));
+    const old=(await db.query('SELECT subject,body,branding_json FROM campaign_mail.campaigns WHERE id=1')).rows[0];
+    assert.equal(old.body,'Plain message');assert.equal(old.branding_json,null);
+    await db.query("INSERT INTO campaign_mail.campaigns(subject,body,branding_json) VALUES ('New','Editable body',$1::jsonb)",[JSON.stringify(brand.DEFAULT_BRANDING)]);
+    const saved=(await db.query('SELECT body,branding_json FROM campaign_mail.campaigns WHERE id=2')).rows[0];
+    assert.equal(saved.body,'Editable body');assert.equal(saved.branding_json.banner.png,brand.DEFAULT_BRANDING.banner.png);
+    await db.query("UPDATE campaign_mail.campaigns SET branding_json=NULL WHERE id=2 AND state='draft'");
+    assert.equal((await db.query('SELECT branding_json FROM campaign_mail.campaigns WHERE id=2')).rows[0].branding_json,null);
+    await assert.rejects(db.query("UPDATE campaign_mail.campaigns SET branding_json=$1::jsonb WHERE id=2",[JSON.stringify({oversize:'x'.repeat(850001)})]));
+  }finally{await db.close()}
+});
+
+test('server validates actual image bytes, normalizes PNG and rejects malformed or oversized data',async()=>{
+  const {validateBranding}=loadTemplateModule('image-validation');
+  const sharp=require('sharp');
+  const png=await sharp({create:{width:160,height:60,channels:3,background:'#123456'}}).png().toBuffer();
+  const custom={version:1,logo:null,banner:{png:png.toString('base64'),alt:'Test banner'}};
+  const saved=await validateBranding(JSON.stringify(custom));
+  assert.equal(saved.banner.alt,'Test banner');assert.equal(saved.logo,null);
+  const meta=await sharp(Buffer.from(saved.banner.png,'base64')).metadata();
+  assert.equal(meta.format,'png');assert.equal(meta.width,160);assert.equal(meta.height,60);
+  await assert.rejects(validateBranding(JSON.stringify({version:1,logo:null,banner:{png:Buffer.concat([Buffer.from('89504e470d0a1a0a','hex'),Buffer.from('broken PNG')]).toString('base64'),alt:'test'}})));
+  await assert.rejects(validateBranding('x'.repeat(850001)));
+  assert.equal(await validateBranding(''),null);
+});
