@@ -1,11 +1,11 @@
 import 'server-only';
 import sharp from 'sharp';
-import {validBranding,MAX_IMAGE_BYTES,DEFAULT_BRANDING,type Branding,type InlineImage} from './branded-template';
+import {validBranding,MAX_IMAGE_BYTES,DEFAULT_HEADER_BRANDING,type Branding,type InlineImage} from './branded-template';
 export async function validateBranding(raw:string):Promise<Branding|null>{
   if(!raw)return null;
   if(raw.length>850000)throw Error('Image payload too large');
   const value:unknown=JSON.parse(raw);
-  if(!validBranding(value))throw Error('Invalid branding');
+  if(!validBranding(value)||value.logo!==null)throw Error('Only one header image is supported');
   async function image(input:InlineImage|null,defaultImage:InlineImage|null){
     if(!input)return null;
     if(input.png===defaultImage?.png)return {png:defaultImage.png,alt:input.alt.trim()};
@@ -18,5 +18,5 @@ export async function validateBranding(raw:string):Promise<Branding|null>{
     if(png.length>MAX_IMAGE_BYTES)throw Error('Optimized image too large');
     return {png:png.toString('base64'),alt:input.alt.trim()};
   }
-  return {version:1,logo:await image(value.logo,DEFAULT_BRANDING.logo),banner:await image(value.banner,DEFAULT_BRANDING.banner)};
+  return {version:1,logo:null,banner:await image(value.banner,DEFAULT_HEADER_BRANDING.banner)};
 }

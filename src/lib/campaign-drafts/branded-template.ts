@@ -1,4 +1,4 @@
-import {LOGO_PNG,BANNER_PNG} from './brand-assets';
+import {LOGO_PNG,BANNER_PNG,HEADER_PNG} from './brand-assets';
 export type InlineImage={png:string;alt:string};
 export type Branding={version:1;logo:InlineImage|null;banner:InlineImage|null};
 export const MAX_IMAGE_BYTES=300*1024;
@@ -8,6 +8,7 @@ export const BRANDED_BODY="Hello,\n\nWarm greetings from Siliquanta Technologies
 export const LOGO_CID='official-logo@siliquantatechnologies.com';
 export const BANNER_CID='placement-banner@siliquantatechnologies.com';
 export const DEFAULT_BRANDING:Branding={version:1,logo:{png:LOGO_PNG,alt:'SiliQuanta — Turn Logic Into Design'},banner:{png:BANNER_PNG,alt:'100% Placement Assistance — Dedicated Career Support: Technical interview preparation, weekly mock interviews, career guidance and placement support.'}};
+export const DEFAULT_HEADER_BRANDING:Branding={version:1,logo:null,banner:{png:HEADER_PNG,alt:'SiliQuanta — Turn Logic Into Design. 100% Placement Assistance — Dedicated Career Support: Technical interview preparation, weekly mock interviews, career guidance and placement support.'}};
 export const EMPTY_BRANDING:Branding={version:1,logo:null,banner:null};
 const BASE64=/^[A-Za-z0-9+/]+={0,2}$/;
 export function validInlineImage(value:unknown):value is InlineImage{

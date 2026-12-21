@@ -3,7 +3,7 @@ import {createContext,useContext,useRef,useState,useEffect} from 'react';
 import {useRouter} from 'next/navigation';
 import {executeCampaignAction,getDraftBrandingAction} from './actions';
 import {parseRecipientCsv} from '../../../lib/campaign-drafts/validation';
-import {BRANDED_BODY,BRANDED_SUBJECT,DEFAULT_BRANDING,EMPTY_BRANDING,MAX_IMAGE_BYTES,renderBrandedHtml,type Branding,type InlineImage} from '../../../lib/campaign-drafts/branded-template';
+import {BRANDED_BODY,BRANDED_SUBJECT,DEFAULT_HEADER_BRANDING,EMPTY_BRANDING,MAX_IMAGE_BYTES,renderBrandedHtml,type Branding,type InlineImage} from '../../../lib/campaign-drafts/branded-template';
 const PendingContext=createContext(false);
 function Submit({children,disabled=false}:{children:React.ReactNode;disabled?:boolean}){const pending=useContext(PendingContext);return <div className="cm-form-footer"><button type="submit" className="cm-primary" disabled={disabled||pending}>{pending?'Working…':children}</button></div>}
 export function ModalForm({children,className}:{children:React.ReactNode;className:string}){
@@ -42,29 +42,28 @@ async function optimizeImage(file:File):Promise<string>{
 function BrandingEditor({value,onChange,load,enabled,busy,onBusy}:{value:Branding|null;onChange:(v:Branding|null)=>void;load:()=>void;enabled:boolean;busy:boolean;onBusy:(b:boolean)=>void}){
   const [error,setError]=useState('');
   if(!enabled)return <p className="cm-format">HTML templates require the campaign database.</p>;
-  function setImage(key:'logo'|'banner',image:InlineImage|null){
-    if(value)onChange({...value,[key]:image});
-  }
+  const header=value?.banner??value?.logo??null;
+  function setHeader(image:InlineImage|null){if(value)onChange({version:1,logo:null,banner:image});}
   return <div className="cm-template">
-    <label>Message format<select value={value?'html':'text'} disabled={busy} onChange={e=>{setError('');onChange(e.target.value==='html'?EMPTY_BRANDING:null)}}><option value="text">Plain text</option><option value="html">HTML + optional images</option></select></label>
+    <label>Message format<select value={value?'html':'text'} disabled={busy} onChange={e=>{setError('');onChange(e.target.value==='html'?EMPTY_BRANDING:null)}}><option value="text">Plain text</option><option value="html">HTML + optional image</option></select></label>
     <button type="button" className="cm-secondary" onClick={load} disabled={busy}>Load SiliQuanta template</button>
-    <small>Start with our saved design or create your own. Edit your message freely; logo and banner are independent and optional.</small>
-    {value&&<div className="cm-image-editor">{(['logo','banner'] as const).map(key=><div className="cm-image-field" key={key}>
-      <strong>{key==='logo'?'Logo':'Banner'}</strong>
-      {value[key]&&<img src={'data:image/png;base64,'+value[key].png} alt={value[key].alt} style={{maxWidth:key==='logo'?100:'100%',maxHeight:110,objectFit:'contain'}}/>}
-      <label>{value[key]?'Replace':'Upload'} {key}<input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={async e=>{
+    <small>Edit your message freely. Upload one optional header image, including any logo or banner design you choose.</small>
+    {value&&<div className="cm-image-field">
+      <strong>Header image (optional)</strong>
+      {header&&<img src={'data:image/png;base64,'+header.png} alt={header.alt} style={{maxWidth:'100%',maxHeight:160,objectFit:'contain'}}/>}
+      <label>{header?'Replace':'Upload'} header image<input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={async e=>{
         const input=e.currentTarget,file=input.files?.[0];input.value='';if(!file)return;
         setError('');onBusy(true);
-        try{const png=await optimizeImage(file);setImage(key,{png,alt:key==='logo'?'Company logo':'Campaign banner'});}
+        try{const png=await optimizeImage(file);setHeader({png,alt:'Campaign header image'});}
         catch(err){setError(err instanceof Error?err.message:'Could not open the image.');}
         finally{onBusy(false);}
       }}/></label>
-      {value[key]&&<label>Alternative text<input maxLength={400} required value={value[key].alt} disabled={busy} onChange={e=>setImage(key,{png:value[key]!.png,alt:e.target.value.replace(/[\u0000-\u001f\u007f]/g,' ')})}/></label>}
-      <div className="cm-inline"><button type="button" className="cm-secondary" onClick={()=>setImage(key,DEFAULT_BRANDING[key])} disabled={busy}>Use official {key}</button>{value[key]&&<button type="button" className="cm-secondary" disabled={busy} onClick={()=>setImage(key,null)}>Remove {key}</button>}</div>
-    </div>)}</div>}
+      {header&&<label>Alternative text<input maxLength={400} required value={header.alt} disabled={busy} onChange={e=>setHeader({png:header.png,alt:e.target.value.replace(/[\u0000-\u001f\u007f]/g,' ')})}/></label>}
+      <div className="cm-inline"><button type="button" className="cm-secondary" onClick={()=>setHeader(DEFAULT_HEADER_BRANDING.banner)} disabled={busy}>Use official header</button>{header&&<button type="button" className="cm-secondary" disabled={busy} onClick={()=>setHeader(null)}>Remove image</button>}</div>
+    </div>}
     {busy&&<p role="status">Optimizing image…</p>}
     {error&&<p role="alert" className="cm-form-error">{error}</p>}
-    {value&&<small>PNG, JPG or WebP up to 8 MB; images are proportionally optimized to compact PNGs for email.</small>}
+    {value&&<small>PNG, JPG or WebP up to 8 MB; the image is proportionally optimized for email.</small>}
   </div>
 }
 function BrandedPreview({body,branding,test=false}:{body:string;branding:Branding;test?:boolean}){
@@ -75,15 +74,15 @@ function BrandedPreview({body,branding,test=false}:{body:string;branding:Brandin
 export function CampaignComposer({draft,attachments=false,brandingEnabled=true}:{draft?:{id:string;subject:string;body:string;hasAttachment?:boolean;hasBranding?:boolean};attachments?:boolean;brandingEnabled?:boolean}){
   const [subject,setSubject]=useState(draft?.subject||''),[body,setBody]=useState(draft?.body||'');
   const [branding,setBranding]=useState<Branding|null>(null),[busy,setBusy]=useState(false),[loading,setLoading]=useState(Boolean(draft?.hasBranding)),[loadError,setLoadError]=useState(false);
-  useEffect(()=>{if(!draft?.hasBranding)return;let active=true;getDraftBrandingAction(draft.id).then(r=>{if(active){if(r.ok)setBranding(r.value);else setLoadError(true);setLoading(false)}}).catch(()=>{if(active){setLoadError(true);setLoading(false)}});return()=>{active=false}},[draft?.id,draft?.hasBranding]);
-  const load=()=>{if(!subject.trim())setSubject(BRANDED_SUBJECT);setBody(BRANDED_BODY);setBranding(DEFAULT_BRANDING)};
+  useEffect(()=>{if(!draft?.hasBranding)return;let active=true;getDraftBrandingAction(draft.id).then(r=>{if(active){if(r.ok)setBranding(r.value?{version:1,logo:null,banner:r.value.banner??r.value.logo}:null);else setLoadError(true);setLoading(false)}}).catch(()=>{if(active){setLoadError(true);setLoading(false)}});return()=>{active=false}},[draft?.id,draft?.hasBranding]);
+  const load=()=>{if(!subject.trim())setSubject(BRANDED_SUBJECT);setBody(BRANDED_BODY);setBranding(DEFAULT_HEADER_BRANDING)};
   return <ModalForm className="campaign-draft-form cm-compose">
     <input type="hidden" name="action" value="save"/>{draft&&<input type="hidden" name="id" value={draft.id}/>}
     <input type="hidden" name="branding" value={branding?JSON.stringify(branding):''}/><input type="hidden" name="brandingPending" value={busy||loading||loadError?'yes':'no'}/>
     <div>{loading?<p role="status">Loading saved images…</p>:loadError?<p role="alert">Saved images could not be loaded. Reopen the draft before saving.</p>:<BrandingEditor value={branding} onChange={setBranding} load={load} enabled={brandingEnabled} busy={busy} onBusy={setBusy}/>}
     <label>Subject<input name="subject" maxLength={200} required value={subject} onChange={e=>setSubject(e.target.value)} placeholder="Upcoming VLSI demo class"/></label>
     <label>Message<textarea name="body" rows={8} maxLength={60000} required value={body} onChange={e=>setBody(e.target.value)} placeholder="Write the email your recipients will receive."/></label>
-    <p className="cm-format" role="status">{branding?'HTML email · editable message and optional inline images':'Plain-text email'}</p>
+    <p className="cm-format" role="status">{branding?'HTML email · editable message and optional inline image':'Plain-text email'}</p>
     {attachments&&<label>Brochure PDF (optional, up to 2 MB)<input type="file" name="attachment" accept="application/pdf,.pdf"/></label>}{draft?.hasAttachment&&<label className="cm-check"><input type="checkbox" name="removeAttachment" value="yes"/> Remove existing brochure PDF</label>}
     <Submit disabled={busy||loading||loadError}>{draft?'Save changes':'Save draft'}</Submit></div>
     <aside className="cm-preview"><span>Email preview</span><div><small>From: SiliQuanta Technologies</small><h3>{subject||'Your subject line'}</h3>{branding?<BrandedPreview body={body} branding={branding}/>:<p className="campaign-draft-message">{body||'Your message will appear here.'}</p>}<small>Unsubscribe link is added automatically to campaign emails.</small></div></aside>
@@ -102,11 +101,11 @@ export function TestComposer({enabled}:{enabled:boolean}){
   const [subject,setSubject]=useState('Siliquanta delivery check'),[body,setBody]=useState('This is a test email from SiliQuanta Technologies.');
   const [branding,setBranding]=useState<Branding|null>(null),[busy,setBusy]=useState(false);
   return <ModalForm className="campaign-draft-form"><input type="hidden" name="action" value="test"/><input type="hidden" name="branding" value={branding?JSON.stringify(branding):''}/><input type="hidden" name="brandingPending" value={busy?'yes':'no'}/>
-    <BrandingEditor value={branding} onChange={setBranding} load={()=>{setSubject(BRANDED_SUBJECT);setBody(BRANDED_BODY);setBranding(DEFAULT_BRANDING)}} enabled={enabled} busy={busy} onBusy={setBusy}/>
+    <BrandingEditor value={branding} onChange={setBranding} load={()=>{setSubject(BRANDED_SUBJECT);setBody(BRANDED_BODY);setBranding(DEFAULT_HEADER_BRANDING)}} enabled={enabled} busy={busy} onBusy={setBusy}/>
     <label>Test email address<input type="email" required name="testEmail" disabled={!enabled} placeholder="you@example.com"/></label>
     <label>Subject<input name="subject" required maxLength={200} value={subject} onChange={e=>setSubject(e.target.value)} disabled={!enabled}/></label>
     <label>Message<textarea name="body" rows={3} required maxLength={60000} value={body} onChange={e=>setBody(e.target.value)} disabled={!enabled}/></label>
-    <p className="cm-format" role="status">{branding?'HTML test · optional inline images':'Plain-text test email'}</p>
+    <p className="cm-format" role="status">{branding?'HTML test · optional inline image':'Plain-text test email'}</p>
     {branding&&<BrandedPreview body={body} branding={branding} test/>}
     <label>Brochure PDF (optional, up to 2 MB)<input name="attachment" type="file" accept="application/pdf,.pdf" disabled={!enabled}/></label>
     <label className="cm-check"><input type="checkbox" name="confirmTest" value="yes" required disabled={!enabled}/> I control this inbox or have permission to send a test.</label>

@@ -203,3 +203,16 @@ test('server validates actual image bytes, normalizes PNG and rejects malformed 
   await assert.rejects(validateBranding('x'.repeat(850001)));
   assert.equal(await validateBranding(''),null);
 });
+
+test('single upload preset is one replaceable header, without any fixed logo',async()=>{
+  const {validateBranding}=loadTemplateModule('image-validation');
+  const one=await validateBranding(JSON.stringify(brand.DEFAULT_HEADER_BRANDING));
+  assert.equal(one.logo,null);assert.ok(one.banner);
+  const msg=format(brand.BRANDED_BODY,demoUnsubscribe,false,undefined,one);
+  assert.equal(msg.attachments.length,1);assert.equal(msg.attachments[0].cid,brand.BANNER_CID);
+  assert.ok(!msg.html.includes('cid:'+brand.LOGO_CID));assert.ok(msg.html.includes('cid:'+brand.BANNER_CID));
+  assert.ok(msg.html.indexOf('cid:'+brand.BANNER_CID)<msg.html.indexOf('Hello,'));
+  await assert.rejects(validateBranding(JSON.stringify(brand.DEFAULT_BRANDING)));
+  const removed=await validateBranding(JSON.stringify(brand.EMPTY_BRANDING));
+  assert.equal(format('No image',demoUnsubscribe,false,undefined,removed).attachments,undefined);
+});
