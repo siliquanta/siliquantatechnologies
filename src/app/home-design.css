@@ -19,3 +19,16 @@
 @media(max-width:720px){.original-hero-inner{display:block;min-height:0;padding-top:42px;padding-bottom:16px}.original-hero-copy{width:100%}.original-home-hero h1{font-size:clamp(3rem,11.5vw,5.8rem);margin-top:12px}.original-hero-visual{position:relative;right:auto;top:auto;transform:none;width:100%;max-width:560px;margin:14px auto 0;mask-image:none}.original-explorer{grid-template-columns:1fr}.original-stage-copy{min-height:0}.original-lab .wrap,.original-home-hero .wrap{padding-inline:20px}.curr-select{grid-template-columns:1fr}.curr-select button{grid-template-columns:42px minmax(0,1fr) 18px;min-height:74px;gap:12px}.curr-select button>svg{display:block}.curr-icon{width:42px;height:42px}}
 @media(max-width:360px){.original-home-hero h1{font-size:2.8rem}.original-steps button{font-size:13px;padding:9px}.curr-actions .button{width:100%}}
 @media(prefers-reduced-motion:reduce){.original-chip .zone,.original-pill,.curr-select button{transition:none}}
+
+/* Placement assistance preview only */
+
+.sq-placement{width:430px;max-width:100%;margin:8px 0 9px;padding:10px 12px;border:1px solid #548aab;border-radius:12px;background:rgba(12,30,57,.82);color:#f7fbff;text-align:left}
+.sq-placement-heading{display:flex;align-items:center;gap:10px;min-width:0}
+.sq-placement-heading>svg{width:23px;height:23px;color:#a7ebfa;flex:none}
+.sq-placement-heading strong{display:block;color:#baf4ff;font-size:clamp(1.05rem,1.65vw,1.28rem);line-height:1.25;letter-spacing:-.02em}
+.sq-placement-benefits{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:8px;margin:5px 0 0;padding:0;list-style:none}
+.sq-placement-benefits li{display:flex;gap:6px;align-items:center;color:#edf5ff;font-size:.72rem;line-height:1.25;font-weight:650;margin:0;padding:0}
+.sq-placement-benefits svg{width:16px;height:16px;flex:none;color:#a7ebfa}
+.sq-placement small{display:block;margin-top:4px;color:#d1def6;font-size:.73rem;line-height:1.4}
+@media(max-width:960px) and (min-width:721px){.sq-placement{max-width:min(100%,400px)}.sq-placement-benefits{gap:7px}.sq-placement-benefits li{font-size:.66rem;gap:4px}.sq-placement-benefits svg{width:14px;height:14px}}
+@media(max-width:480px){.sq-placement{width:100%;padding:12px 12px;margin:14px 0 16px}.sq-placement-benefits{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.sq-placement-benefits li{font-size:.7rem;align-items:flex-start;gap:4px}.sq-placement-benefits svg{width:15px;height:15px}.sq-placement small{font-size:.73rem}}

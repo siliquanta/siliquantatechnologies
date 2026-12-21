@@ -10,7 +10,7 @@ import Batches from '../../components/batches';
 import DesignFlow from '../../components/design-flow';
 import FAQ from '../../components/faq';
 import Link from 'next/link';
-import { ArrowRight, Cpu, Monitor, Layers3 } from 'lucide-react';
+import { ArrowRight, Cpu, Monitor, Layers3, BriefcaseBusiness, FileText, MessageCircle, Compass } from 'lucide-react';
 import { CourseCard, Art } from '../../components/catalog';
 
 export const metadata = { alternates: { canonical: '/' } };
@@ -42,6 +42,18 @@ async function HomeContent() {
               )}
             </h1>
             <p className="original-intro">{content.heroDescription}</p>
+            <aside className="sq-placement" aria-label="Placement assistance">
+              <div className="sq-placement-heading">
+                <BriefcaseBusiness aria-hidden="true" />
+                <strong>100% Placement Assistance</strong>
+              </div>
+              <ul className="sq-placement-benefits">
+                <li><FileText aria-hidden="true" /><span>Resume Support</span></li>
+                <li><MessageCircle aria-hidden="true" /><span>Interview Preparation</span></li>
+                <li><Compass aria-hidden="true" /><span>Career Guidance</span></li>
+              </ul>
+              <small>Career support for eligible students.</small>
+            </aside>
             <div className="actions">
               <Link className="original-pill primary" href="/enquiry">
                 Open Enquiry Form
