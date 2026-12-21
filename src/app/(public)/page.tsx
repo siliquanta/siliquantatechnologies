@@ -10,7 +10,7 @@ import Batches from '../../components/batches';
 import DesignFlow from '../../components/design-flow';
 import FAQ from '../../components/faq';
 import Link from 'next/link';
-import { ArrowRight, Cpu, Monitor, Layers3 } from 'lucide-react';
+import { ArrowRight, Cpu, Monitor, Layers3, BriefcaseBusiness } from 'lucide-react';
 import { CourseCard, Art } from '../../components/catalog';
 
 export const metadata = { alternates: { canonical: '/' } };
@@ -42,6 +42,13 @@ async function HomeContent() {
               )}
             </h1>
             <p className="original-intro">{content.heroDescription}</p>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, width: 'fit-content', maxWidth: '100%', marginTop: 20, marginBottom: 20, padding: '12px 16px', border: '1px solid #548aab', borderRadius: 12, background: 'rgba(12, 30, 57, 0.8)', color: '#f7fbff' }}>
+              <BriefcaseBusiness size={25} color="#a7ebfa" aria-hidden="true" style={{ flexShrink: 0 }} />
+              <div style={{ minWidth: 0 }}>
+                <strong style={{ display: 'block', color: '#baf4ff', fontSize: 'clamp(1rem, 1.7vw, 1.3rem)', lineHeight: 1.3 }}>100% Placement Assistance</strong>
+                <small style={{ display: 'block', marginTop: 4, color: '#d1def6', fontSize: '0.78rem', lineHeight: 1.4 }}>For eligible students. Employment is not guaranteed.</small>
+              </div>
+            </div>
             <div className="actions">
               <Link className="original-pill primary" href="/enquiry">
                 Open Enquiry Form
