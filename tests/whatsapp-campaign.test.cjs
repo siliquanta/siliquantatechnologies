@@ -69,3 +69,10 @@ test('private local session restores prior manual status, refuses wrong mode and
  const restored=validateManualCheckpoint(JSON.parse(JSON.stringify(checkpoint)),true);
  assert.equal(restored.progress[p].status,'opted-out');assert.equal(restored.progress[p].sentAt,sent.sentAt);assert.ok(restored.contacts[0].optOut);assert.throws(()=>validateManualCheckpoint(checkpoint,false));assert.throws(()=>validateManualCheckpoint({...checkpoint,contacts:[s.contacts[0],s.contacts[0]]},true));
 });
+test('manual-only deployment: former sending worker and webhook always return 404 regardless of configuration',async()=>{
+ const worker=require('../src/app/api/jobs/whatsapp-delivery/route.ts'),webhook=require('../src/app/api/whatsapp/webhook/route.ts'),actions=require('../src/app/admin/whatsapp-campaigns/actions.ts');
+ assert.equal((await worker.GET()).status,404);assert.equal((await worker.POST()).status,404);assert.equal((await webhook.GET()).status,404);assert.equal((await webhook.POST()).status,404);
+ assert.equal((await actions.whatsappAction({kind:'launch'})).ok,false);assert.equal(await actions.refreshWhatsApp(),null);
+ const page=fs.readFileSync('src/app/admin/whatsapp-campaigns/page.tsx','utf8'),ui=fs.readFileSync('src/app/admin/whatsapp-campaigns/dashboard.tsx','utf8');
+ assert.ok(page.includes('await admin()'));assert.ok(!page.includes('runtime'));assert.ok(!ui.includes('whatsappAction'));assert.ok(!ui.includes('Queue campaign'));assert.ok(!ui.includes('New campaign'));assert.ok(ui.includes('Open WhatsApp chat'));assert.ok(ui.includes('Open simulated chat'));
+});
