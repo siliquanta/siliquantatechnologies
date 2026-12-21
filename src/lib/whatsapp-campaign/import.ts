@@ -19,13 +19,25 @@ export function normalizePhone(input:unknown):string|null{
  return s;
 }
 export function headerGuess(rows:string[][]){return !(rows[0]??[]).some(normalizePhone)&&(rows[0]??[]).some(v=>fields.some(f=>aliases[f].includes(key(v))));}
+// Mobile columns are inferred from normalized cell values, not column names.
+export function phoneColumnCandidates(rows:string[][],header:boolean){
+ const scores:number[]=[];
+ for(let r=header?1:0;r<rows.length;r++){
+   const row=rows[r];
+   for(let col=0;col<row.length;col++){
+     if(normalizePhone(row[col]))scores[col]=(scores[col]??0)+1;
+   }
+ }
+ return Array.from({length:scores.length},(_,column)=>({column,valid:scores[column]??0})).filter(x=>x.valid>0);
+}
 export function detectMapping(rows:string[][],header:boolean):Mapping{
- const m=Object.fromEntries(fields.map(f=>[f,header?(rows[0]??[]).findIndex(v=>aliases[f].includes(key(v))):-1])) as Mapping;
- if(m.phone<0){
- const sample=rows.slice(header?1:0,header?51:50),width=Math.max(0,...sample.map(r=>r.length));
- const scores=Array.from({length:width},(_,i)=>sample.filter(r=>normalizePhone(r[i])).length);
- const max=Math.max(0,...scores);if(max&&scores.filter(n=>n===max).length===1)m.phone=scores.indexOf(max);
- }return m;
+ const m=Object.fromEntries(fields.map(f=>[f,f!=='phone'&&header?(rows[0]??[]).findIndex(v=>aliases[f].includes(key(v))):-1])) as Mapping;
+ const candidates=phoneColumnCandidates(rows,header);
+ // Never auto-select ambiguous numeric columns, even if one has a phone-like header.
+ if(candidates.length===1)m.phone=candidates[0].column;
+ // The same source column cannot silently map to phone and a second field.
+ if(m.phone>=0)for(const f of fields)if(f!=='phone'&&m[f]===m.phone)m[f]=-1;
+ return m;
 }
 export function mappedRows(rows:string[][],m:Mapping,header:boolean):Row[]{
  if(m.phone<0)return [];
