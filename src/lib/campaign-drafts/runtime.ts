@@ -2,6 +2,7 @@ import 'server-only';
 import { Pool } from 'pg';
 import { createHmac, createHash } from 'node:crypto';
 import { validMessage, parseRecipients } from './validation';
+import {inspectRows,validateImportRows,type ImportStats} from './audience-import';
 import type {Branding} from './branded-template';
 
 import {CAMPAIGN_ATTEMPT_CAP as cap} from './batch';
@@ -53,7 +54,7 @@ export async function readRuntimeDashboard(activePage=1,historyPage=1) {
     db.query<CampaignRow>(campaignListSql,[false,(activePage-1)*25]),
     db.query<CampaignRow>(campaignListSql,[true,(historyPage-1)*25]),
     db.query<{active:number;historic:number}>("SELECT count(*) FILTER (WHERE state NOT IN ('complete','stopped'))::int active,count(*) FILTER (WHERE state IN ('complete','stopped'))::int historic FROM campaign_mail.campaigns"),
-    db.query<{email:string;consent_source:string}>(`SELECT r.email,r.consent_source FROM campaign_mail.recipients r WHERE r.unsubscribed_at IS NULL AND r.suppressed_at IS NULL AND NOT EXISTS (SELECT 1 FROM campaign_mail.suppressions s WHERE s.email=r.email) ORDER BY r.email LIMIT 2400`),
+    db.query<{email:string;consent_source:string}>(`SELECT r.email,r.consent_source FROM campaign_mail.recipients r WHERE r.unsubscribed_at IS NULL AND r.suppressed_at IS NULL AND NOT EXISTS (SELECT 1 FROM campaign_mail.suppressions s WHERE s.email=r.email) ORDER BY r.email LIMIT 10000`),
     db.query<{email:string;state:string;started_at:Date}>(`SELECT email,state,started_at FROM campaign_mail.test_attempts ORDER BY id DESC LIMIT 10`),
     db.query<{last_seen:Date;healthy:boolean}>("SELECT last_seen,last_seen>now()-interval '45 minutes' AS healthy FROM campaign_mail.scheduler_health WHERE singleton=true")
   ]);
@@ -67,6 +68,28 @@ export async function importAudience(raw:string,source:string) {
   await db.query(`INSERT INTO campaign_mail.recipients(email,consent_at,consent_source,unsubscribe_token_hash)
     SELECT e,now(),$2,decode(h,'hex') FROM unnest($1::text[],$3::text[]) AS t(e,h)
     WHERE NOT EXISTS(SELECT 1 FROM campaign_mail.suppressions s WHERE s.email=t.e) ON CONFLICT(email) DO NOTHING`,[emails,source.trim(),values]);
+}
+/** Separate import path: only INSERT new consented recipients, never queue or update existing records. */
+export async function importMappedAudience(raw:unknown,source:string):Promise<ImportStats>{
+  const db=getRuntime();if(!db)throw Error('Campaign storage unavailable');
+  if(!source.trim()||source.trim().length>500||source.includes('\0'))throw Error('Consent source is required');
+  const {stats,unique}=inspectRows(validateImportRows(raw));
+  if(!unique.length)return stats;
+  const emails=unique.map(r=>r.email), hashes=emails.map(e=>hashToken(tokenFor(e)).toString('hex'));
+  const profiles=unique.map(({email:_,...profile})=>JSON.stringify(profile));
+  const result=await db.query<{imported:number;suppressed:number}>(`WITH contacts AS (
+    SELECT e,h,p FROM unnest($1::text[],$3::text[],$4::text[]) AS t(e,h,p)
+  ), blocked AS (
+    SELECT e FROM contacts WHERE EXISTS(SELECT 1 FROM campaign_mail.suppressions s WHERE s.email=contacts.e)
+    OR EXISTS(SELECT 1 FROM campaign_mail.recipients r WHERE r.email=contacts.e AND (r.unsubscribed_at IS NOT NULL OR r.suppressed_at IS NOT NULL))
+  ), inserted AS (
+    INSERT INTO campaign_mail.recipients(email,consent_at,consent_source,unsubscribe_token_hash,audience_profile)
+    SELECT e,now(),$2,decode(h,'hex'),p::jsonb FROM contacts
+    WHERE NOT EXISTS(SELECT 1 FROM blocked b WHERE b.e=contacts.e) ON CONFLICT(email) DO NOTHING RETURNING email
+  ) SELECT (SELECT count(*)::int FROM inserted) imported,(SELECT count(*)::int FROM blocked) suppressed`,[emails,source.trim(),hashes,profiles]);
+  stats.imported=result.rows[0].imported;stats.suppressed=result.rows[0].suppressed;
+  stats.duplicates+=unique.length-stats.imported-stats.suppressed;
+  return stats;
 }
 export async function saveRuntimeDraft(subject:string,body:string,id?:string,attachment?:Buffer|null,branding?:Branding|null) {
   if(!validMessage(subject,body))throw new Error('Invalid message');

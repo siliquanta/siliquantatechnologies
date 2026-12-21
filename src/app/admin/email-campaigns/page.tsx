@@ -47,7 +47,7 @@ export default async function EmailCampaignDashboard({searchParams}:{searchParam
   return <div className="campaign-dashboard">
     <PageHeading title="Email Campaign Manager" description="Create campaigns, manage your opt-in audience and track email delivery."/>
     <div className="cm-toolbar"><nav aria-label="Campaign sections"><a href="#campaigns">Campaigns</a><a href="#campaign-history">History</a></nav><div className="cm-toolbar-actions">
-      <PortalDialog label="Import audience" title="Import audience" description={runtime?fmt.format(runtime.audience.length)+' eligible contacts. Add addresses or upload a CSV.':'Campaign storage is not connected.'} icon="upload" className="cm-modal">{runtime?<AudienceImport/>:<p>Audience storage is unavailable.</p>}</PortalDialog>
+      <PortalDialog label="Import audience" title="Import audience" description={runtime?fmt.format(runtime.audience.length)+' eligible contacts. Add addresses or upload CSV or Excel.':'Campaign storage is not connected.'} icon="upload" className="cm-modal">{runtime?<AudienceImport/>:<p>Audience storage is unavailable.</p>}</PortalDialog>
       <PortalDialog label="Send test email" title="Send test email" description="Send a single message to an inbox you control." icon="none" className="cm-modal"><TestComposer enabled={test}/></PortalDialog>
       <PortalDialog label="New campaign" title="Create campaign" description="Compose your email and save it before selecting recipients." primary wide className="cm-modal">{runtime||legacy?<CampaignComposer attachments={Boolean(runtime)} brandingEnabled={Boolean(runtime)}/>:<p>Campaign storage is unavailable.</p>}</PortalDialog>
     </div></div>

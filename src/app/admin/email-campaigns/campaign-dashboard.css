@@ -89,3 +89,19 @@
 .cm-image-field{display:grid;gap:.45rem;min-width:0;border:1px solid var(--cm-border);border-radius:.5rem;padding:.65rem}
 .cm-image-field img{background:#fff;display:block;max-width:100%;height:auto}
 .cm-image-field input[type=file]{width:100%;min-width:0;box-sizing:border-box}
+/* Audience import only; keep portal theme and existing campaign controls. */
+.cm-audience-import{min-width:0}
+.cm-import-drop{display:grid;gap:.55rem;border:1px dashed var(--sq-border,#c5d4e3);border-radius:10px;padding:1rem;text-align:center;min-width:0;overflow-wrap:anywhere}
+.cm-import-drop.cm-import-drag{border-color:var(--sq-primary,#4773d7);background:color-mix(in srgb,#4773d7 8%,transparent)}
+.cm-import-drop small{color:var(--sq-muted,currentColor)}
+.cm-import-mapping,.cm-import-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem;min-width:0}
+.cm-import-mapping label{min-width:0}
+.cm-import-mapping select,.cm-audience-import select{width:100%;max-width:100%;min-height:42px;border:1px solid var(--sq-border,#c5d4e3);border-radius:8px;background:var(--sq-surface,#fff);color:var(--sq-ink,inherit);padding:.5rem}
+.cm-import-stats>div{border:1px solid var(--sq-border,#c5d4e3);border-radius:8px;padding:.65rem;display:grid;gap:.35rem;min-width:0}
+.cm-import-stats small{color:var(--sq-muted,currentColor);font-size:.78rem}
+.cm-import-stats strong{font-size:1.35rem}
+.cm-import-table{max-width:100%;overflow:auto;border:1px solid var(--sq-border,#c5d4e3);border-radius:8px}
+.cm-import-table table{border-collapse:collapse;width:100%;font-size:.8rem}
+.cm-import-table :is(th,td){padding:.55rem;text-align:left;border-bottom:1px solid var(--sq-border,#c5d4e3);white-space:nowrap}
+.cm-audience-import button[aria-pressed=true]{outline:2px solid var(--sq-primary,#4773d7);outline-offset:-2px}
+@media(max-width:380px){.cm-import-mapping{grid-template-columns:1fr}}

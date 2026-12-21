@@ -2,7 +2,7 @@
 import { redirect } from 'next/navigation';
 import { admin } from '../../../lib/admin';
 import { saveCampaignDraft } from '../../../lib/campaign-drafts/database';
-import { approveCampaign,config,getRuntime,importAudience,saveRuntimeDraft,transition,readDraftBranding } from '../../../lib/campaign-drafts/runtime';
+import { approveCampaign,config,getRuntime,importAudience,importMappedAudience,saveRuntimeDraft,transition,readDraftBranding } from '../../../lib/campaign-drafts/runtime';
 import {validateBranding} from '../../../lib/campaign-drafts/image-validation';
 import {validBranding} from '../../../lib/campaign-drafts/branded-template';
 import { sendTest } from '../../../lib/campaign-drafts/delivery';
@@ -54,5 +54,13 @@ export async function saveDraftAction(form:FormData){form.set('action','save');r
 export async function getDraftBrandingAction(id:string){
   if(!await admin())return {ok:false as const};
   try{const value=await readDraftBranding(id);if(value!==null&&!validBranding(value))return {ok:false as const};return {ok:true as const,value};}
+  catch{return {ok:false as const};}
+}
+
+
+// The import action is deliberately separate from campaign approval and SMTP actions.
+export async function importMappedAudienceAction(raw:string,source:string,consent:boolean){
+  if(!await admin()||consent!==true||typeof raw!=='string'||typeof source!=='string'||Buffer.byteLength(raw)>2400000)return {ok:false as const};
+  try{return {ok:true as const,stats:await importMappedAudience(JSON.parse(raw),source)};}
   catch{return {ok:false as const};}
 }
