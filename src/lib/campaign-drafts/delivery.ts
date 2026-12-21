@@ -2,6 +2,7 @@ import 'server-only';
 import nodemailer from 'nodemailer';
 import {config,getRuntime,hashToken,sender,tokenFor} from './runtime';
 import {normalizeEmail,validMessage} from './validation';
+import {formatCampaignMessage} from './message-format';
 import {CAMPAIGN_ATTEMPT_CAP as cap,CAMPAIGN_GAP_SECONDS as gap} from './batch';
 type Outcome={state:'accepted'|'failed'|'review'|'queued';reason:string};
 function classify(error:unknown):Outcome {
@@ -18,8 +19,7 @@ async function deliver(email:string,subject:string,body:string,test=false,attach
   const link='https://www.siliquantatechnologies.com/api/campaign-unsubscribe?token='+tokenFor(email);
   try{
     const info=await transport.sendMail({from:{name:'SiliQuanta Technologies',address:sender},replyTo:sender,to:email,
-      subject:test?'[TEST] '+subject:subject,...(attachment?{attachments:[{filename:'SiliQuanta-brochure.pdf',content:attachment,contentType:'application/pdf'}]}:{}),text:body+(test?'\n\nThis is a delivery test.':'\n\nUnsubscribe from marketing emails: '+link),
-      ...(test?{}:{headers:{'List-Unsubscribe':'<'+link+'>','List-Unsubscribe-Post':'List-Unsubscribe=One-Click'}})});
+      subject:test?'[TEST] '+subject:subject,...formatCampaignMessage(body,link,test,attachment)});
     return info.accepted.length===1?{state:'accepted',reason:'smtp_accepted'}:{state:'review',reason:'unknown_outcome'};
   }catch(e){return classify(e)}finally{transport.close()}
 }

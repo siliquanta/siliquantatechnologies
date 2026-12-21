@@ -78,3 +78,8 @@
 .cm-form-error{grid-column:1/-1;color:var(--sq-danger,#c84f55);background:color-mix(in srgb,#c84f55 9%,transparent);border:1px solid var(--cm-border);padding:.65rem;border-radius:7px;font-size:.85rem}
 .sq-portal .cm-modal>p{padding:1rem 1.4rem}
 @media(max-width:750px){.cm-toolbar-actions{justify-content:flex-start}.cm-list-card .cm-section-title{padding:.9rem}.cm-list-card .cm-table :is(td,th){padding:.65rem}.cm-test-history{padding:.85rem}.cm-pagination{flex-wrap:wrap}.sq-portal .cm-modal>.campaign-draft-form,.sq-portal .cm-modal>.business-dialog-head{padding:1rem}.cm-form-footer .cm-primary{width:100%}}
+
+/* Fixed, sandboxed preview of the approved email preset. */
+.cm-template{display:grid;gap:.4rem;min-width:0}
+.cm-template small,.cm-format{font-size:.8rem;color:var(--cm-muted,currentColor);margin:0;overflow-wrap:anywhere}
+.cm-branded-preview{display:block;width:100%;height:520px;min-width:0;border:1px solid var(--cm-border);border-radius:.4rem;background:#fff;margin:.65rem 0}

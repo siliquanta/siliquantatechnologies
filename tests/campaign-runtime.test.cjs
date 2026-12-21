@@ -94,3 +94,66 @@ test('time already spent on scheduler heartbeat counts against batch budget',asy
   let calls=0;await runCampaignBatch(async()=>{calls++;return 'accepted';},clock,0);
   assert.equal(calls,0);
 });
+
+function loadTemplateModule(name,cache=new Map()){
+  if(cache.has(name))return cache.get(name);
+  const e={};cache.set(name,e);
+  vm.runInNewContext(ts.transpileModule(readFileSync('src/lib/campaign-drafts/'+name+'.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{
+    exports:e,Buffer,require:(m)=>{if(!m.startsWith('./'))throw Error('Unexpected import');return loadTemplateModule(m.slice(2),cache);}
+  });return e;
+}
+const brand=loadTemplateModule('branded-template');
+const format=loadTemplateModule('message-format').formatCampaignMessage;
+const demoUnsubscribe='https://www.siliquantatechnologies.com/api/campaign-unsubscribe?token='+ 'A'.repeat(43);
+test('approved branded preset produces two inline PNGs, accessible HTML, text fallback and one real unsubscribe URL',()=>{
+  const crypto=require('node:crypto');
+  const mail=format(brand.BRANDED_BODY,demoUnsubscribe,false);
+  assert.equal(mail.attachments.length,2);
+  assert.deepEqual(Array.from(mail.attachments,x=>x.cid),[brand.LOGO_CID,brand.BANNER_CID]);
+  for(const a of mail.attachments){
+    assert.equal(a.contentDisposition,'inline');
+    assert.equal(a.contentType,'image/png');
+    assert.equal(a.content.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+    assert.ok(a.content.length<200_000);
+  }
+  assert.equal(crypto.createHash('sha256').update(mail.attachments[0].content).digest('hex'),'8be140c80956cc4df1f00c218d5592983fc4a73c2fbe024d88d0d6e983f5804e');
+  assert.equal(crypto.createHash('sha256').update(mail.attachments[1].content).digest('hex'),'6d2853e7413366b59b160e0e8b643eaf4ffe0527fb6242408087ff52e9053ee0');
+  assert.ok(mail.html.indexOf('cid:'+brand.LOGO_CID)<mail.html.indexOf('cid:'+brand.BANNER_CID));
+  assert.ok(mail.html.indexOf('cid:'+brand.BANNER_CID)<mail.html.indexOf('Hello,'));
+  assert.match(mail.html,/alt="100% Placement Assistance/);
+  assert.equal(mail.html.split(demoUnsubscribe).length,2);
+  assert.equal(mail.text.split(demoUnsubscribe).length,2);
+  assert.equal(mail.headers['List-Unsubscribe'],'<'+demoUnsubscribe+'>');
+  assert.equal(mail.headers['List-Unsubscribe-Post'],'List-Unsubscribe=One-Click');
+  assert.ok(!mail.html.includes('unsubscribe-preview')&&!mail.html.includes('data:image'));
+  assert.throws(()=>format(brand.BRANDED_BODY,'https://evil.example/"><script>',false));
+});
+test('plain messages stay plain; edited or injected text never becomes HTML',()=>{
+  for(const body of ['Hello','<script>alert(1)</script>',brand.BRANDED_BODY+'<img onerror=alert(1)>']){
+    const mail=format(body,demoUnsubscribe,false);
+    assert.equal(mail.html,undefined);assert.equal(mail.attachments,undefined);
+    assert.equal(mail.text,body+'\n\nUnsubscribe from marketing emails: '+demoUnsubscribe);
+  }
+  assert.equal(brand.isBrandedBody(brand.BRANDED_BODY.replace(/\n/g,'\r\n')),true);
+});
+test('test emails retain test notice and omit unsubscribe; optional PDF stays a separate attachment',()=>{
+  const pdf=Buffer.from('%PDF-example\n%%EOF');
+  const mail=format(brand.BRANDED_BODY,demoUnsubscribe,true,pdf);
+  assert.match(mail.text,/This is a delivery test/);assert.match(mail.html,/This is a delivery test/);
+  assert.equal(mail.headers,undefined);assert.ok(!mail.html.includes(demoUnsubscribe));
+  assert.equal(mail.attachments.length,3);assert.equal(mail.attachments[2].contentType,'application/pdf');
+  assert.equal(mail.attachments[2].content,pdf);
+  assert.match(brand.renderBrandedHtml({kind:'preview-test'}),/This is a delivery test/);
+});
+test('offline Nodemailer build has multipart related, alternative, both Content-IDs, and optional PDF',async()=>{
+  const smtp=require('nodemailer').createTransport({streamTransport:true,buffer:true,newline:'unix'});
+  const mail=format(brand.BRANDED_BODY,demoUnsubscribe,false,Buffer.from('%PDF-example\n%%EOF'));
+  const result=await smtp.sendMail({from:'enquiries@siliquantatechnologies.com',to:'synthetic@example.test',subject:'Offline verification',...mail});
+  const mime=result.message.toString();
+  for(const type of ['multipart/alternative','multipart/related','multipart/mixed','image/png','application/pdf'])assert.ok(mime.includes(type),type);
+  assert.ok(mime.includes('Content-ID: <'+brand.LOGO_CID+'>'));assert.ok(mime.includes('Content-ID: <'+brand.BANNER_CID+'>'));
+  assert.equal((mime.match(/Content-Disposition: inline/g)||[]).length,2);
+  assert.ok(mime.includes('List-Unsubscribe-Post: List-Unsubscribe=One-Click'));
+  assert.ok(result.message.length<400000);
+  smtp.close();
+});
