@@ -23,3 +23,23 @@ test('mobile mapping ignores headers, scans all rows and demands manual choice i
  assert.equal(detectMapping([['Phone'],['invalid']],true).phone,-1);
  const m=detectMapping([['Name','Student ID'],['Synthetic A','9000000001']],true);assert.equal(m.phone,1);assert.equal(m.name,0);
 });
+
+test('bulk manual queue advances on confirmed sent, skip and opt-out without opening chats',()=>{
+ const {pendingManualContacts,currentManualContact,lastManualResult}=require('../src/lib/whatsapp-campaign/manual.ts');
+ const list=[c,{...c,phone:'+919000000002',name:'Synthetic B'},{...c,phone:'+919000000003',name:'Synthetic C'},{...c,phone:'+919000000004',consent:null},{...c,phone:'+919000000005',optOut:'2026-12-21T00:00:00Z'}],progress={};
+ assert.equal(pendingManualContacts(list,progress).length,3);
+ assert.equal(currentManualContact(list,progress).phone,c.phone);
+ progress[c.phone]=manualTransition({status:'pending',at:null},'opened',false,true);
+ assert.equal(currentManualContact(list,progress).phone,c.phone);assert.equal(lastManualResult(list,progress),undefined);
+ assert.throws(()=>manualTransition(progress[c.phone],'sent',false,true));
+ progress[c.phone]=manualTransition(progress[c.phone],'sent',true,true,'2026-12-21T01:00:00Z');
+ assert.equal(lastManualResult(list,progress).contact.phone,c.phone);
+ assert.equal(currentManualContact(list,progress,c.phone).phone,list[1].phone);
+ assert.equal(progress[list[1].phone],undefined);
+ progress[list[1].phone]=manualTransition({status:'pending',at:null},'skipped',false,true,'2026-12-21T01:01:00Z');
+ assert.equal(currentManualContact(list,progress).phone,list[2].phone);
+ progress[list[2].phone]=manualTransition({status:'pending',at:null},'opted-out',false,true,'2026-12-21T01:02:00Z');
+ assert.equal(currentManualContact(list,progress),undefined);
+ assert.equal(lastManualResult(list,progress).result.status,'opted-out');
+ assert.equal(pendingManualContacts(list,progress).length,0);
+});
