@@ -46,7 +46,7 @@ async function HomeContent() {
               <BriefcaseBusiness size={25} color="#a7ebfa" aria-hidden="true" style={{ flexShrink: 0 }} />
               <div style={{ minWidth: 0 }}>
                 <strong style={{ display: 'block', color: '#baf4ff', fontSize: 'clamp(1rem, 1.7vw, 1.3rem)', lineHeight: 1.3 }}>100% Placement Assistance</strong>
-                <small style={{ display: 'block', marginTop: 4, color: '#d1def6', fontSize: '0.78rem', lineHeight: 1.4 }}>For eligible students. Employment is not guaranteed.</small>
+                <small style={{ display: 'block', marginTop: 4, color: '#d1def6', fontSize: '0.78rem', lineHeight: 1.4 }}>Career support for eligible students.</small>
               </div>
             </div>
             <div className="actions">
