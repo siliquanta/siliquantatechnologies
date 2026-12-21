@@ -49,3 +49,23 @@ test('single simulated test validates recipient, approval, template/media and le
  const r=simulateTestMessage(input,true);assert.deepEqual(r,{phone:'+919000000001',state:'simulated',actualSent:0,costPaise:0});
  assert.equal(JSON.stringify(s),before);assert.throws(()=>simulateTestMessage(input,false));assert.throws(()=>simulateTestMessage({...input,confirmed:false},true));assert.throws(()=>simulateTestMessage({...input,phone:'9000000001,9000000002'},true));assert.throws(()=>simulateTestMessage({...input,template:m.demoTemplates[1]},true));assert.throws(()=>simulateTestMessage({...input,body:''},true));
 });
+test('manual click-to-chat only constructs one consented URL; no provider request, no send before explicit confirmation',()=>{
+ const {manualLink,manualMessage,manualTransition}=require('../src/lib/whatsapp-campaign/manual.ts');
+ let s=init();const p=s.contacts[0].phone;
+ assert.throws(()=>manualLink(s.contacts[0],'Hello'));
+ s=act(s,{kind:'consent',phone:p,source:'Synthetic consent event',confirmed:true});const c=s.contacts[0];
+ const url=new URL(manualLink(c,'Hello {{name}} & {{website}}'));
+ assert.equal(url.origin,'https://wa.me');assert.equal(url.pathname,'/919000000001');assert.equal(url.searchParams.get('text'),'Hello Synthetic & https://www.siliquantatechnologies.com/\n\nReply STOP if you no longer want WhatsApp updates from SiliQuanta Technologies.');
+ const initial={status:'pending',at:null};assert.throws(()=>manualTransition(initial,'sent',true,true));assert.throws(()=>manualTransition(initial,'opened',false,false));
+ const opened=manualTransition(initial,'opened',false,true);assert.throws(()=>manualTransition(opened,'sent',false,true));const sent=manualTransition(opened,'sent',true,true);assert.ok(sent.sentAt);assert.throws(()=>manualTransition(sent,'opened',false,true));
+ const opt=manualTransition(sent,'opted-out',false,true);assert.equal(opt.sentAt,sent.sentAt);assert.throws(()=>manualLink({...c,optOut:new Date().toISOString()},'Hello'));assert.equal(s.queue.length,0);
+});
+test('private local session restores prior manual status, refuses wrong mode and invalid duplicates; opt-outs preserved',()=>{
+ const {validateManualCheckpoint,manualTransition}=require('../src/lib/whatsapp-campaign/manual.ts');
+ const s=optin(init()),p=s.contacts[0].phone;
+ const sent=manualTransition(manualTransition({status:'pending',at:null},'opened',false,true),'sent',true,true);
+ const opt=manualTransition(sent,'opted-out',false,true);
+ const checkpoint={version:1,demo:true,contacts:s.contacts,progress:{[p]:opt},body:'Hi'};
+ const restored=validateManualCheckpoint(JSON.parse(JSON.stringify(checkpoint)),true);
+ assert.equal(restored.progress[p].status,'opted-out');assert.equal(restored.progress[p].sentAt,sent.sentAt);assert.ok(restored.contacts[0].optOut);assert.throws(()=>validateManualCheckpoint(checkpoint,false));assert.throws(()=>validateManualCheckpoint({...checkpoint,contacts:[s.contacts[0],s.contacts[0]]},true));
+});
