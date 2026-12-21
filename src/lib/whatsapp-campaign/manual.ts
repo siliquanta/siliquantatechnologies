@@ -22,6 +22,22 @@ export function manualTransition(current:ManualProgress,to:ManualStatus,confirme
  if(to==='skipped'&&['pending','opened'].includes(current.status))return {...current,status:to,at:now};
  throw Error('Invalid status transition. Open the chat first and explicitly confirm that you pressed Send.');
 }
+// Queue navigation is local only. Preparing the next contact never opens a chat.
+export function pendingManualContacts(contacts:Contact[],progress:Record<string,ManualProgress>){
+ return contacts.filter(c=>eligible(c)&&['pending','opened'].includes(progress[c.phone]?.status??'pending'));
+}
+export function currentManualContact(contacts:Contact[],progress:Record<string,ManualProgress>,preferred=''){
+ const pending=pendingManualContacts(contacts,progress);
+ return pending.find(c=>c.phone===preferred)??pending.find(c=>progress[c.phone]?.status==='opened')??pending[0];
+}
+export function lastManualResult(contacts:Contact[],progress:Record<string,ManualProgress>){
+ let latest:{contact:Contact;result:ManualProgress}|undefined;
+ for(const contact of contacts){
+   const result=progress[contact.phone];
+   if(result?.at&&['sent','skipped','opted-out'].includes(result.status)&&(!latest||Date.parse(result.at)>=Date.parse(latest.result.at!)))latest={contact,result};
+ }
+ return latest;
+}
 export function validateManualCheckpoint(raw:unknown,demo:boolean){
  if(!raw||typeof raw!=='object')throw Error('Invalid progress file.');
  const x=raw as {version?:unknown;demo?:unknown;contacts?:unknown;progress?:unknown;body?:unknown};
