@@ -105,3 +105,5 @@
 .cm-import-table :is(th,td){padding:.55rem;text-align:left;border-bottom:1px solid var(--sq-border,#c5d4e3);white-space:nowrap}
 .cm-audience-import button[aria-pressed=true]{outline:2px solid var(--sq-primary,#4773d7);outline-offset:-2px}
 @media(max-width:380px){.cm-import-mapping{grid-template-columns:1fr}}
+
+.cm-queue select{width:100%;max-width:100%;min-height:43px;border:1px solid var(--sq-border,#c5d4e3);border-radius:8px;background:var(--sq-surface,#fff);color:var(--sq-ink,inherit);padding:.7rem .8rem;box-sizing:border-box;font:inherit}

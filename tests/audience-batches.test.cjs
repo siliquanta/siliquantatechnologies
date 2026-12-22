@@ -22,11 +22,11 @@ test('real SQL approval accepts only selected batch, rolls back mixed/suppressed
   const {PGlite}=require('@electric-sql/pglite');const pg=new PGlite();
   try{
     for(const f of ['027_campaign_delivery.sql','028_campaign_scheduler.sql','030_campaign_admissions_drafts.sql','031_campaign_runtime.sql'])await pg.exec(readFileSync('db/'+f,'utf8'));
-    for(const [rows,stamp] of [[yesterday,old],[today,fresh]])await pg.query("INSERT INTO campaign_mail.recipients(email,consent_at,consent_source,unsubscribe_token_hash) SELECT e,$2::timestamptz,'synthetic',decode(repeat('ab',32),'hex') FROM unnest($1::text[]) e",[rows.map(r=>r.email),stamp]);
+    for(const [rows,stamp] of [[yesterday,old],[today,fresh]])await pg.query("INSERT INTO campaign_mail.recipients(email,consent_at,consent_source,unsubscribe_token_hash) SELECT e,$2::timestamptz,'synthetic',decode(md5(e)||md5(e||'fixture'),'hex') FROM unnest($1::text[]) AS t(e)",[rows.map(r=>r.email),stamp]);
     await pg.exec("INSERT INTO campaign_mail.campaigns(subject,body,state,approved_at,approved_by,start_at) VALUES ('Mixed','Hello','paused',now(),'qa',now()); INSERT INTO campaign_mail.campaigns(subject,body) VALUES ('Fresh','Hello'); INSERT INTO campaign_mail.queue(campaign_id,email) SELECT 1,email FROM campaign_mail.recipients");
     const runtime=readFileSync('src/lib/campaign-drafts/runtime.ts','utf8');
     const source=runtime.slice(runtime.indexOf('export async function approveCampaign'),runtime.indexOf('export async function transition'));
-    const exported={};const db={connect:async()=>({query:(...args)=>pg.query(...args),release(){}})};
+    const exported={};const db={connect:async()=>({query:async(...args)=>{const r=await pg.query(...args);return {...r,rowCount:r.rows.length||r.affectedRows||0}},release(){}})};
     vm.runInNewContext(ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports:exported,getRuntime:()=>db,config:()=>({live:true}),schedulerIsHealthy:async()=>true,validBatchId,cap:2400,Error,Date});
     const approve=exported.approveCampaign,start=new Date('2099-01-01T00:00:00Z');
     await assert.rejects(approve('2',[today[0].email,yesterday[0].email],start,'qa',fresh));
