@@ -61,3 +61,15 @@ export function validateManualCheckpoint(raw:unknown,demo:boolean){
  for(const c of contacts)if(progress[c.phone]?.status==='opted-out')c.optOut??=progress[c.phone].at??new Date().toISOString();
  return {contacts,progress,body:x.body};
 }
+
+// A chat opening consumes one navigation step, not a send confirmation.
+// Explicit retry can revisit an opened contact; normal navigation never does.
+export function nextManualContact(contacts:Contact[],progress:Record<string,ManualProgress>,retryPhone=''){
+ const retry=contacts.find(c=>c.phone===retryPhone&&eligible(c)&&['pending','opened'].includes(progress[c.phone]?.status??'pending'));
+ return retry??contacts.find(c=>eligible(c)&&(progress[c.phone]?.status??'pending')==='pending');
+}
+export function lastManualActivity(contacts:Contact[],progress:Record<string,ManualProgress>){
+ let latest:{contact:Contact;result:ManualProgress}|undefined;
+ for(const contact of contacts){const result=progress[contact.phone];if(result?.at&&result.status!=='pending'&&(!latest||Date.parse(result.at)>=Date.parse(latest.result.at!)))latest={contact,result}}
+ return latest;
+}

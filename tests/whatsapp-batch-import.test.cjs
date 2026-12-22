@@ -43,3 +43,19 @@ test('one upload never includes earlier contacts, duplicates cannot reactivate o
 });
 test('all-invalid and duplicate-only uploads leave old batch data unchanged',()=>{const r={phone:'9000000001',name:'',college:'',branch:'',year:''};const a=appendBatch(emptySession(true),[r],'A','one',stamp).session;const b=appendBatch(a,[r,{...r,phone:'bad'}],'B','two',stamp);assert.equal(b.batch.accepted,0);assert.equal(b.session,a);assert.equal(b.session.batches.length,1);});
 test('JSON rejected as audience upload; explicit consent and confirmation still required',async()=>{await assert.rejects(openWorkbook('audience.json',arr(Buffer.from('{}'))));assert.throws(()=>manualTransition({status:'pending',at:null},'sent',true,true));assert.throws(()=>manualTransition({status:'pending',at:null},'opened',false,false));});
+
+test('239 previous and 202 new remain isolated; return advances exactly once without false sent, resume preserves pause',()=>{
+ const {nextManualContact,lastManualActivity}=require('../src/lib/whatsapp-campaign/manual.ts');
+ const rows=(start,count)=>Array.from({length:count},(_,i)=>({phone:String(start+i),name:'',college:'',branch:'',year:''}));
+ const a=appendBatch(emptySession(true),rows(9100000000,239),'Yesterday.xlsx','old',stamp).session;
+ const b=appendBatch(a,rows(9200000000,202),'Today.xlsx','new',stamp).session;
+ assert.equal(contactsInBatch(b,'old').length,239);const today=contactsInBatch(b,'new');assert.equal(today.length,202);assert.equal(b.contacts.length,441);
+ for(const c of today)c.consent={source:'Synthetic consent',at:stamp};
+ const first=nextManualContact(today,b.progress);assert.equal(first.phone,today[0].phone);
+ b.progress[first.phone]=manualTransition({status:'pending',at:null},'opened',false,true,stamp);
+ const next=nextManualContact(today,b.progress);assert.equal(next.phone,today[1].phone);assert.equal(nextManualContact(today,b.progress).phone,next.phone,'Repeated navigation does not skip another record');assert.equal(lastManualActivity(today,b.progress).result.status,'opened');assert.equal(b.progress[first.phone].sentAt,undefined);
+ assert.equal(nextManualContact(today,b.progress,first.phone).phone,first.phone,'Retry explicitly revisits unconfirmed chat');
+ b.progress[first.phone]=manualTransition(b.progress[first.phone],'sent',true,true,stamp);
+ assert.equal(nextManualContact(today,b.progress,first.phone).phone,next.phone,'Completed recipient cannot be accidentally repeated');
+ b.batches[1].paused=true;const resumed=validateBatchSession(JSON.parse(JSON.stringify(b)),true);assert.equal(resumed.batches[1].paused,true);assert.equal(resumed.progress[first.phone].status,'sent');assert.equal(contactsInBatch(resumed,'old').length,239);assert.equal(nextManualContact(contactsInBatch(resumed,'new'),resumed.progress).phone,next.phone);
+});

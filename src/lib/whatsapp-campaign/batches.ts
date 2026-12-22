@@ -2,7 +2,7 @@ import {inspectRows,type Row} from './import';
 import {validateManualCheckpoint,type ManualProgress} from './manual';
 import type {Contact} from './model';
 
-export type Batch={id:string;label:string;at:string;total:number;valid:number;invalid:number;duplicates:number;accepted:number};
+export type Batch={id:string;label:string;at:string;total:number;valid:number;invalid:number;duplicates:number;accepted:number;originalFilename?:string;paused?:boolean};
 export type BatchContact=Contact&{batchId:string};
 export type BatchSession={version:2;demo:boolean;revision:number;contacts:BatchContact[];batches:Batch[];progress:Record<string,ManualProgress>;body:string};
 export const MAX_SAVED_CONTACTS=100000;
@@ -14,7 +14,7 @@ export function appendBatch(session:BatchSession,rows:Row[],label:string,id:stri
  if(!id||session.batches.some(b=>b.id===id)||!Number.isFinite(Date.parse(at)))throw Error('Invalid upload batch.');
  const out=inspectRows(rows,new Set(session.contacts.map(c=>c.phone)));
  if(session.contacts.length+out.accepted.length>MAX_SAVED_CONTACTS)throw Error('Local contact storage limit reached. No contacts were removed.');
- const batch:Batch={id,label:label.trim().slice(0,240)||'Audience upload',at,total:out.total,valid:out.valid,invalid:out.invalid,duplicates:out.duplicates,accepted:out.accepted.length};
+ const batch:Batch={id,label:label.trim().slice(0,240)||'Audience upload',originalFilename:label.split(' · ')[0].trim().slice(0,240),paused:false,at,total:out.total,valid:out.valid,invalid:out.invalid,duplicates:out.duplicates,accepted:out.accepted.length};
  const added:BatchContact[]=out.accepted.map(r=>({...r,batchId:id,consent:null,optOut:null,lastInbound:null,status:'new',remindAt:null}));
  if(!added.length)return {session,batch,out};
  return {session:{...session,contacts:[...session.contacts,...added],batches:[...session.batches,batch]},batch,out};
@@ -30,7 +30,7 @@ export function validateBatchSession(raw:unknown,demo:boolean):BatchSession{
  const legacy=validateManualCheckpoint({version:1,demo,contacts:x.contacts,progress:x.progress,body:x.body},demo);
  const ids=new Set<string>(),counts=new Map<string,number>();
  const batches=x.batches.map(b=>{
-   if(!b||typeof b.id!=='string'||!b.id||ids.has(b.id)||typeof b.label!=='string'||b.label.length>240||typeof b.at!=='string'||!Number.isFinite(Date.parse(b.at))||![b.total,b.valid,b.invalid,b.duplicates,b.accepted].every(n=>Number.isSafeInteger(n)&&n>=0)||b.total!==b.valid+b.invalid||b.valid!==b.duplicates+b.accepted)throw Error('Invalid saved upload.');
+   if(!b||b.paused!==undefined&&typeof b.paused!=='boolean'||b.originalFilename!==undefined&&(typeof b.originalFilename!=='string'||b.originalFilename.length>240)||typeof b.id!=='string'||!b.id||ids.has(b.id)||typeof b.label!=='string'||b.label.length>240||typeof b.at!=='string'||!Number.isFinite(Date.parse(b.at))||![b.total,b.valid,b.invalid,b.duplicates,b.accepted].every(n=>Number.isSafeInteger(n)&&n>=0)||b.total!==b.valid+b.invalid||b.valid!==b.duplicates+b.accepted)throw Error('Invalid saved upload.');
    ids.add(b.id);return {...b};
  });
  const contacts=legacy.contacts.map((c,i)=>{const batchId=x.contacts[i].batchId;if(!ids.has(batchId))throw Error('Missing saved upload.');counts.set(batchId,(counts.get(batchId)??0)+1);return {...c,batchId}});
