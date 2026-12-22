@@ -16,3 +16,5 @@
 .wa-current{display:grid;gap:.3rem;border:1px solid var(--cm-border);border-radius:.7rem;padding:1rem;text-align:center;overflow-wrap:anywhere}
 .wa-current>strong{font-size:1.15rem}.wa-current-number{font-size:clamp(1.35rem,4vw,2rem);font-weight:750;letter-spacing:.02em}
 .wa-queue .cm-primary{justify-self:start;text-decoration:none}.wa-message-editor>summary{cursor:pointer;font-weight:650;padding:.65rem 0}.wa-message-editor[open] .wa-form{padding-top:.6rem}.wa-text-button{background:none;border:0;color:inherit;text-decoration:underline;cursor:pointer;font:inherit}
+
+.wa-batch-select{display:grid;gap:.45rem}.wa-batch-select select{width:100%;max-width:100%;min-height:44px;border:1px solid var(--sq-border,#c5d4e3);border-radius:8px;padding:.6rem;background:var(--sq-surface,#fff);color:var(--sq-ink,inherit);font:inherit}.wa-file-input{max-width:100%}.wa-drop label{cursor:pointer}.wa-batch-meta{font-size:.85rem;color:var(--sq-muted,#64748b)}.wa-upload-actions{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}

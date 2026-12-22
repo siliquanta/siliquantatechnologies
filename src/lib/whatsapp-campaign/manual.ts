@@ -41,7 +41,7 @@ export function lastManualResult(contacts:Contact[],progress:Record<string,Manua
 export function validateManualCheckpoint(raw:unknown,demo:boolean){
  if(!raw||typeof raw!=='object')throw Error('Invalid progress file.');
  const x=raw as {version?:unknown;demo?:unknown;contacts?:unknown;progress?:unknown;body?:unknown};
- if(x.version!==1||x.demo!==demo||!Array.isArray(x.contacts)||x.contacts.length>10000||typeof x.body!=='string'||x.body.length>3500||!x.progress||typeof x.progress!=='object'||Array.isArray(x.progress))throw Error('Incorrect progress file or mode.');
+ if(x.version!==1||x.demo!==demo||!Array.isArray(x.contacts)||x.contacts.length>100000||typeof x.body!=='string'||x.body.length>3500||!x.progress||typeof x.progress!=='object'||Array.isArray(x.progress))throw Error('Incorrect progress file or mode.');
  const contacts:Contact[]=x.contacts.map(u=>{
  if(!u||typeof u!=='object')throw Error('Invalid contact.');
  const r=parseRows([Object.fromEntries(['phone','name','college','branch','year'].map(f=>[f,u[f]]))])[0],phone=normalizePhone(r.phone);
@@ -60,4 +60,16 @@ export function validateManualCheckpoint(raw:unknown,demo:boolean){
  // Suppression wins on restore even for old progress.
  for(const c of contacts)if(progress[c.phone]?.status==='opted-out')c.optOut??=progress[c.phone].at??new Date().toISOString();
  return {contacts,progress,body:x.body};
+}
+
+// A chat opening consumes one navigation step, not a send confirmation.
+// Explicit retry can revisit an opened contact; normal navigation never does.
+export function nextManualContact(contacts:Contact[],progress:Record<string,ManualProgress>,retryPhone=''){
+ const retry=contacts.find(c=>c.phone===retryPhone&&eligible(c)&&['pending','opened'].includes(progress[c.phone]?.status??'pending'));
+ return retry??contacts.find(c=>eligible(c)&&(progress[c.phone]?.status??'pending')==='pending');
+}
+export function lastManualActivity(contacts:Contact[],progress:Record<string,ManualProgress>){
+ let latest:{contact:Contact;result:ManualProgress}|undefined;
+ for(const contact of contacts){const result=progress[contact.phone];if(result?.at&&result.status!=='pending'&&(!latest||Date.parse(result.at)>=Date.parse(latest.result.at!)))latest={contact,result}}
+ return latest;
 }
