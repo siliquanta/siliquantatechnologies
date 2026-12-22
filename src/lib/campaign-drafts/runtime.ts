@@ -3,6 +3,7 @@ import { Pool } from 'pg';
 import { createHmac, createHash } from 'node:crypto';
 import { validMessage, parseRecipients } from './validation';
 import {inspectRows,validateImportRows,type ImportStats} from './audience-import';
+import {validBatchId,type AudienceContact} from './audience-batches';
 import type {Branding} from './branded-template';
 
 import {CAMPAIGN_ATTEMPT_CAP as cap} from './batch';
@@ -54,7 +55,7 @@ export async function readRuntimeDashboard(activePage=1,historyPage=1) {
     db.query<CampaignRow>(campaignListSql,[false,(activePage-1)*25]),
     db.query<CampaignRow>(campaignListSql,[true,(historyPage-1)*25]),
     db.query<{active:number;historic:number}>("SELECT count(*) FILTER (WHERE state NOT IN ('complete','stopped'))::int active,count(*) FILTER (WHERE state IN ('complete','stopped'))::int historic FROM campaign_mail.campaigns"),
-    db.query<{email:string;consent_source:string}>(`SELECT r.email,r.consent_source FROM campaign_mail.recipients r WHERE r.unsubscribed_at IS NULL AND r.suppressed_at IS NULL AND NOT EXISTS (SELECT 1 FROM campaign_mail.suppressions s WHERE s.email=r.email) ORDER BY r.email LIMIT 10000`),
+    db.query<AudienceContact>(`SELECT r.email,r.consent_source,to_char(r.consent_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS batch_id FROM campaign_mail.recipients r WHERE r.unsubscribed_at IS NULL AND r.suppressed_at IS NULL AND NOT EXISTS (SELECT 1 FROM campaign_mail.suppressions s WHERE s.email=r.email) ORDER BY r.consent_at DESC,r.email LIMIT 10000`),
     db.query<{email:string;state:string;started_at:Date}>(`SELECT email,state,started_at FROM campaign_mail.test_attempts ORDER BY id DESC LIMIT 10`),
     db.query<{last_seen:Date;healthy:boolean}>("SELECT last_seen,last_seen>now()-interval '45 minutes' AS healthy FROM campaign_mail.scheduler_health WHERE singleton=true")
   ]);
@@ -107,17 +108,17 @@ export async function readDraftBranding(id:string){
   if(!result.rowCount)throw Error('Draft unavailable');
   return result.rows[0].branding_json;
 }
-export async function approveCampaign(id:string,emails:string[],start:Date,actor:string) {
+export async function approveCampaign(id:string,emails:string[],start:Date,actor:string,batch:string) {
   const db=getRuntime(); if(!db||!config().live||!await schedulerIsHealthy(db))throw new Error('Live delivery disabled or scheduler unavailable');
-  if(!emails.length||emails.length>cap)throw new Error('Select recipients');
+  if(!emails.length||emails.length>cap||!validBatchId(batch))throw new Error('Select one audience upload and its recipients');
   const client=await db.connect();
   try {
     await client.query('BEGIN');
     const c=await client.query(`SELECT id FROM campaign_mail.campaigns WHERE id=$1 AND state='draft' FOR UPDATE`,[id]);
     if(!c.rowCount)throw new Error('Already approved or unavailable');
     const result=await client.query(`INSERT INTO campaign_mail.queue(campaign_id,email,due_at)
-      SELECT $1,r.email,$3 FROM campaign_mail.recipients r WHERE r.email=ANY($2::text[]) AND r.unsubscribed_at IS NULL AND r.suppressed_at IS NULL
-      AND NOT EXISTS(SELECT 1 FROM campaign_mail.suppressions s WHERE s.email=r.email)`,[id,emails,start]);
+      SELECT $1,r.email,$3 FROM campaign_mail.recipients r WHERE r.email=ANY($2::text[]) AND r.consent_at=$4::timestamptz AND r.unsubscribed_at IS NULL AND r.suppressed_at IS NULL
+      AND NOT EXISTS(SELECT 1 FROM campaign_mail.suppressions s WHERE s.email=r.email)`,[id,emails,start,batch]);
     if(result.rowCount!==emails.length)throw new Error('Audience changed. Refresh and select again.');
     await client.query(`UPDATE campaign_mail.campaigns SET state='approved',approved_at=now(),approved_by=$2,start_at=$3 WHERE id=$1`,[id,actor,start]);
     await client.query('COMMIT');

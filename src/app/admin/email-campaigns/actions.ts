@@ -33,7 +33,7 @@ export async function executeCampaignAction(form:FormData){
     }else if(action==='approve'){
       if(!config().live||field(form,'confirm')!=='yes'||!/^\d+$/.test(id))throw Error();
       const emails=parseRecipients(form.getAll('email').map(String).join('\n'));
-      await approveCampaign(id,emails,parseSchedule(field(form,'schedule')),actor.email);result='approved';
+      await approveCampaign(id,emails,parseSchedule(field(form,'schedule')),actor.email,field(form,'batch'));result='approved';
     }else if(action==='test'){
       if(field(form,'confirmTest')!=='yes')throw Error();
       result='test-'+await sendTest(field(form,'testEmail'),field(form,'subject'),field(form,'body'),(await pdf(form))??undefined,await validateBranding(field(form,'branding')));

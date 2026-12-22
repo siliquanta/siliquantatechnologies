@@ -3,6 +3,7 @@ import {createContext,useContext,useRef,useState,useEffect} from 'react';
 import {useRouter} from 'next/navigation';
 import {executeCampaignAction,getDraftBrandingAction} from './actions';
 export {AudienceImport} from './audience-import';
+import {batchRecipients,groupAudienceBatches,type AudienceContact} from '../../../lib/campaign-drafts/audience-batches';
 import {BRANDED_BODY,BRANDED_SUBJECT,DEFAULT_HEADER_BRANDING,EMPTY_BRANDING,MAX_IMAGE_BYTES,renderBrandedHtml,type Branding,type InlineImage} from '../../../lib/campaign-drafts/branded-template';
 const PendingContext=createContext(false);
 function Submit({children,disabled=false}:{children:React.ReactNode;disabled?:boolean}){const pending=useContext(PendingContext);return <div className="cm-form-footer"><button type="submit" className="cm-primary" disabled={disabled||pending}>{pending?'Working…':children}</button></div>}
@@ -88,10 +89,28 @@ export function CampaignComposer({draft,attachments=false,brandingEnabled=true}:
     <aside className="cm-preview"><span>Email preview</span><div><small>From: SiliQuanta Technologies</small><h3>{subject||'Your subject line'}</h3>{branding?<BrandedPreview body={body} branding={branding}/>:<p className="campaign-draft-message">{body||'Your message will appear here.'}</p>}<small>Unsubscribe link is added automatically to campaign emails.</small></div></aside>
   </ModalForm>
 }
-export function CampaignQueue({id,audience,enabled}:{id:string;audience:{email:string;consent_source:string}[];enabled:boolean}){
-  const [selected,setSelected]=useState<string[]>([]),[query,setQuery]=useState('');
-  const visible=audience.filter(a=>a.email.includes(query.toLowerCase()));
-  return <ModalForm className="campaign-draft-form cm-queue"><input type="hidden" name="action" value="approve"/><input type="hidden" name="id" value={id}/>{selected.map(email=><input key={email} type="hidden" name="email" value={email}/>)}<label>Find recipients<input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search email"/></label><div className="cm-inline"><button type="button" className="cm-secondary" onClick={()=>setSelected(Array.from(new Set([...selected,...visible.map(a=>a.email)])).slice(0,2400))}>Select all matching</button><button type="button" className="cm-secondary" onClick={()=>setSelected([])}>Clear</button><span>{selected.length} / 2,400 selected</span></div><div className="cm-audience-list">{visible.length?visible.map(a=><label className="cm-check" key={a.email}><input type="checkbox" checked={selected.includes(a.email)} onChange={e=>setSelected(old=>e.target.checked?old.length<2400?[...old,a.email]:old:old.filter(x=>x!==a.email))}/><span>{a.email}<small>{a.consent_source}</small></span></label>):<p>No matching opt-in contacts. Use Import audience to add contacts.</p>}</div><label>Schedule (IST, optional)<input name="schedule" type="datetime-local"/></label><p>Leave blank to queue immediately. The saved draft (not unsaved edits above) will be sent. Delivery is rate limited.</p><label className="cm-check"><input type="checkbox" name="confirm" value="yes" required/> I approve sending this email to the selected recipients.</label><Submit disabled={!enabled||!selected.length}>Queue campaign</Submit>{!enabled&&<p>Live delivery is disabled until configuration and scheduler are verified.</p>}</ModalForm>
+const batchTime=new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true});
+export function CampaignQueue({id,audience,enabled}:{id:string;audience:AudienceContact[];enabled:boolean}){
+  const [selected,setSelected]=useState<string[]>([]),[query,setQuery]=useState(''),[batch,setBatch]=useState(''),[confirmed,setConfirmed]=useState(false);
+  const batches=groupAudienceBatches(audience),visible=batchRecipients(audience,batch,query);
+  const active=batches.find(b=>b.id===batch);
+  const eligibleEmails=new Set(batchRecipients(audience,batch).map(a=>a.email));
+  const eligibleSelected=selected.filter(email=>eligibleEmails.has(email));
+  const reset=()=>setConfirmed(false);
+  return <ModalForm className="campaign-draft-form cm-queue">
+    <input type="hidden" name="action" value="approve"/><input type="hidden" name="id" value={id}/>{eligibleSelected.map(email=><input key={email} type="hidden" name="email" value={email}/>)}
+    <label>Choose audience upload<select required name="batch" value={batch} onChange={e=>{setBatch(e.target.value);setSelected([]);setQuery('');reset()}}>
+      <option value="">Choose one upload batch</option>{batches.map(b=><option key={b.id} value={b.id}>{batchTime.format(new Date(b.id))} IST · {b.count} eligible contacts</option>)}
+    </select></label>
+    <p>Each upload is separate. Existing contacts stay in their original upload. Choose only the batch you intend to email.</p>
+    {audience.length===10000&&<p>Showing up to the latest 10,000 eligible contacts. Some older contacts may not be shown.</p>}
+    {active?<><label>Find recipients in this upload<input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search email"/></label>
+    <div className="cm-inline"><button type="button" className="cm-secondary" onClick={()=>{setSelected(Array.from(new Set([...eligibleSelected,...visible.map(a=>a.email)])).slice(0,2400));reset()}}>Select all matching in this upload</button><button type="button" className="cm-secondary" onClick={()=>{setSelected([]);reset()}}>Clear</button><span>{eligibleSelected.length} selected / {active.count} in upload (2,400 maximum)</span></div>
+    <div className="cm-audience-list">{visible.length?visible.map(a=><label className="cm-check" key={a.email}><input type="checkbox" checked={eligibleSelected.includes(a.email)} onChange={e=>{setSelected(old=>e.target.checked?old.length<2400?[...old,a.email]:old:old.filter(x=>x!==a.email));reset()}}/><span>{a.email}<small>{a.consent_source}</small></span></label>):<p>No matching opt-in contacts in this upload.</p>}</div></>:<p>Choose an upload to view or select its contacts.</p>}
+    <label>Schedule (IST, optional)<input name="schedule" type="datetime-local"/></label><p>Leave blank to queue immediately. The saved draft (not unsaved edits above) will be sent. Delivery is rate limited.</p>
+    <label className="cm-check"><input type="checkbox" name="confirm" value="yes" required checked={confirmed} disabled={!active||!eligibleSelected.length} onChange={e=>setConfirmed(e.target.checked)}/> I approve sending this email to the {eligibleSelected.length} selected recipients in this upload.</label>
+    <Submit disabled={!enabled||!active||!eligibleSelected.length||!confirmed}>Queue campaign</Submit>{!enabled&&<p>Live delivery is disabled until configuration and scheduler are verified.</p>}
+  </ModalForm>
 }
 export function TestComposer({enabled}:{enabled:boolean}){
   const [subject,setSubject]=useState('Siliquanta delivery check'),[body,setBody]=useState('This is a test email from SiliQuanta Technologies.');
